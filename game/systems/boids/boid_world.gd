@@ -478,6 +478,15 @@ func _apply_forces_and_move(delta: float) -> void:
 				continue
 			if infs[k].affects(boid):
 				external += infs[k].get_force_on(boid)
+
+		# Stunned (e.g. caught in a net): stay exactly where stuck, skip all movement.
+		# Checked after the zone loop so a boid freezes in the same frame the net touches it.
+		if boid.stunned:
+			boid.position = boid.stuck_position
+			boid.velocity = Vector2.ZERO
+			boid.acceleration = Vector2.ZERO
+			continue
+
 		boid.acceleration = boid.flock_accel + _boundary_force(pos) \
 				+ external.limit_length(s.max_external_force)
 

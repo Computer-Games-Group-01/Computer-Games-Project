@@ -13,6 +13,9 @@ extends Node2D
 
 
 func _ready() -> void:
+	# F6: LevelRoot restarts through Main, so skip the first (wasted) bake.
+	if get_tree().current_scene == get_parent():
+		return
 	_bake()
 
 

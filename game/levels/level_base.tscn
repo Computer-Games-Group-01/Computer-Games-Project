@@ -11,10 +11,10 @@ script = ExtResource("1_hk6b7")
 [node name="Terrain" type="Node2D" parent="." unique_id=613200611]
 script = ExtResource("2_da5si")
 
-[node name="Floor" type="TileMapLayer" parent="Terrain" unique_id=1181812753]
-tile_set = ExtResource("3_ep22m")
+[node name="Background" type="Sprite2D" parent="Terrain" unique_id=283861254]
 
 [node name="Walls" type="TileMapLayer" parent="Terrain" unique_id=1669471729]
+scale = Vector2(2, 2)
 tile_set = ExtResource("3_ep22m")
 
 [node name="WallCollision" parent="Terrain" unique_id=1070343 instance=ExtResource("4_ts4ud")]

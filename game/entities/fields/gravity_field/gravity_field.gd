@@ -13,9 +13,10 @@ extends BoidZone
 ## [br][br]Subclasses override [method _compute_force] and [method _draw]. Fade-in and decay are
 ## applied in [method get_force_on], so every field type gets them automatically.
 
-const MIN_RADIUS := 60.0
-const MAX_RADIUS := 1400.0
-
+## Smallest and largest [member radius] (px). Every change of the radius is clamped to this range.
+## Declared before [member radius] so they are set first when a scene is loaded.
+@export var min_radius: float = 60.0
+@export var max_radius: float = 1400.0
 ## Size of the area of effect (px). Can be changed at runtime with the mouse and Q/E.
 @export var radius: float = 300.0:
 	set = set_radius
@@ -56,7 +57,7 @@ func _ready() -> void:
 
 
 func set_radius(value: float) -> void:
-	radius = clampf(value, MIN_RADIUS, MAX_RADIUS)
+	radius = clampf(value, min_radius, max_radius)
 	queue_redraw()
 
 

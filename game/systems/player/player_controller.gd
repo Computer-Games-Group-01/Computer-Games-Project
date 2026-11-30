@@ -31,7 +31,7 @@ extends Node2D
 @export_group("Fields")
 ## Field types, shown as abilities in this order. F cycles through them.
 @export var field_types: Array[FieldType] = []
-@export var default_radius: float = 280.0
+@export var default_radius: float = 100.0
 @export var drag_threshold: float = 14.0
 ## Share per second while Q or E is held.
 @export var resize_rate: float = 1.2

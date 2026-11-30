@@ -6,6 +6,9 @@
 
 [node name="GravityField" type="Node2D" unique_id=504070055 node_paths=PackedStringArray("lifetime")]
 script = ExtResource("1_field")
+min_radius = 32.0
+max_radius = 256.0
+radius = 64.0
 lifetime = NodePath("Lifetime")
 
 [node name="Lifetime" type="Timer" parent="." unique_id=2002020598]

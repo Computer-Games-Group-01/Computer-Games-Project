@@ -45,9 +45,14 @@ script = ExtResource("1_hk6b7")
 
 [node name="Terrain" type="Node2D" parent="." unique_id=613200611]
 
+
 z_index = 2
 
 script = ExtResource("12_da5si")
+
+
+
+pixels_per_tile = 8
 
 
 [node name="Background" type="Sprite2D" parent="Terrain" unique_id=283861254]

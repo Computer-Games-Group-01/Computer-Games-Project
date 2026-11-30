@@ -110,7 +110,7 @@ func spawn_swarm(center: Vector2, count: int, spawn_radius: float, scene: Packed
 ##            Hälfte auf der -axis-Seite (= neuer Schwarm)]. Leer, wenn zu klein.
 func split_swarm(swarm: Swarm, axis: Vector2) -> Array[Swarm]:
 	var result: Array[Swarm] = []
-	if swarm.size() < 4:
+	if swarm.size() < settings.min_split_size:
 		return result
 	var center := swarm.centroid()
 	var sorted: Array[Boid] = swarm.boids.duplicate()

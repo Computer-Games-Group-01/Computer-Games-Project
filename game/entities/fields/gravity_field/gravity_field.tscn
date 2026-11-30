@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://b4vwiyd7ynm5i" path="res://components/decay_visual/decay_visual.gd" id="3_5n4lk"]
 
 [node name="GravityField" type="Node2D" unique_id=504070055 node_paths=PackedStringArray("lifetime")]
+z_index = 5
 script = ExtResource("1_field")
 min_radius = 32.0
 max_radius = 256.0

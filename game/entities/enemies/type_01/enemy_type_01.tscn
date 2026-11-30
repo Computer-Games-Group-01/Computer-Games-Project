@@ -14,6 +14,7 @@ fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
 [node name="EnemyType01" type="Node2D" unique_id=1437521892]
+z_index = 4
 script = ExtResource("1_cdjmh")
 kill_radius = 16.0
 scare_radius = 250.0

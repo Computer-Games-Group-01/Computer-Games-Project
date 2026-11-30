@@ -12,14 +12,17 @@ extends Camera2D
 @export var max_zoom: float = 2.0
 
 var _world_rect: Rect2 = Rect2(0, 0, 6400, 3600)
+## Running move of focus_on(). Panning or a new focus_on() ends it.
+var _focus_tween: Tween
 
 
 func _process(delta: float) -> void:
 	var dir := Input.get_vector(InputActions.CAMERA_PAN_LEFT, InputActions.CAMERA_PAN_RIGHT,
 		InputActions.CAMERA_PAN_UP, InputActions.CAMERA_PAN_DOWN)
 	if dir != Vector2.ZERO:
-		global_position += dir * pan_speed * delta / zoom.x
-		global_position = global_position.clamp(_world_rect.position, _world_rect.end)
+		if _focus_tween != null:
+			_focus_tween.kill()  # the player takes over at once
+		global_position = _clamp_to_view(global_position + dir * pan_speed * delta / zoom.x)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -41,11 +44,12 @@ func set_bounds(rect: Rect2) -> void:
 	limit_bottom = int(rect.end.y)
 
 
-## Moves the camera smoothly to [param world_pos].
+## Moves the camera smoothly to [param world_pos]. Panning cancels the move.
 func focus_on(world_pos: Vector2, duration: float = 0.4) -> void:
-	var target := world_pos.clamp(_world_rect.position, _world_rect.end)
-	var tween := create_tween()
-	tween.tween_property(self, "global_position", target, duration) \
+	if _focus_tween != null:
+		_focus_tween.kill()
+	_focus_tween = create_tween()
+	_focus_tween.tween_property(self, "global_position", _clamp_to_view(world_pos), duration) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
@@ -60,5 +64,14 @@ func _zoom_at_mouse(factor: float) -> void:
 	var mouse_offset := get_viewport().get_mouse_position() - view * 0.5
 	var world_under_mouse := get_screen_center_position() + mouse_offset / zoom.x
 	zoom = Vector2(new_zoom, new_zoom)
-	global_position = (world_under_mouse - mouse_offset / new_zoom).clamp(
-			_world_rect.position, _world_rect.end)
+	global_position = _clamp_to_view(world_under_mouse - mouse_offset / new_zoom)
+
+
+## Keeps the camera centre where the whole view still fits inside the level bounds. Camera2D
+## limits only move the picture, not the node, so without this the node could drift up to half
+## a screen past the edge and panning back would first have to undo that ("dead zone").
+func _clamp_to_view(point: Vector2) -> Vector2:
+	var half := get_viewport_rect().size * 0.5 / zoom
+	var low := _world_rect.position + half
+	var high := (_world_rect.end - half).max(low)
+	return point.clamp(low, high)

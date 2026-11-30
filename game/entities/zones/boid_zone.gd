@@ -18,7 +18,7 @@ var boids: BoidWorld = null
 
 
 func _ready() -> void:
-	add_to_group(&"uses_boids")
+	add_to_group(BoidWorld.USERS_GROUP)
 
 
 ## Called by World after loading the level, and by the PlayerController for placed fields.

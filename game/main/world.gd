@@ -16,7 +16,7 @@ func load_level(level: LevelRoot) -> void:
 	level_slot.add_child(level)
 	boid_world.world_rect = level.get_bounds()
 	camera.set_bounds(level.get_bounds())
-	get_tree().call_group(&"uses_boids", &"setup", boid_world)
+	get_tree().call_group(BoidWorld.USERS_GROUP, &"setup", boid_world)
 	camera.focus_on(level.get_start_position())
 	player_controller.reset(level.info.field_rules)
 	round_rules.start(level.info)

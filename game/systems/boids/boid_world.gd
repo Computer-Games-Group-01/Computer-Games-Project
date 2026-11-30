@@ -11,8 +11,14 @@ extends Node2D
 ## Der BoidWorld bleibt bei Position (0,0) – Boid-Positionen sind Weltkoordinaten.
 
 signal boid_died(boid: Boid)
+## Boids were rescued, e.g. by a RescueZone. They disappear at the start of the next frame.
+signal boids_rescued(count: int)
 ## Ein Schwarm ist von selbst in mehrere Teile zerfallen (original bleibt das größte Teil).
 signal swarm_fragmented(original: Swarm, new_swarms: Array[Swarm])
+
+## Global group (Project Settings > Globals > Groups) of everything that needs the simulation.
+## World calls setup(boid_world: BoidWorld) on its members after loading a level.
+const USERS_GROUP := &"uses_boids"
 
 @export var settings: FlockSettings
 @export var boid_scene: PackedScene
@@ -188,7 +194,7 @@ func position_of(index: int) -> Vector2:
 	return _all[index].position
 
 
-## Rescues boids: they disappear and count for the round via Events.boids_rescued.
+## Rescues boids: they disappear and count for the round via [signal boids_rescued].
 func rescue(indices: PackedInt32Array) -> void:
 	var count := 0
 	for i in indices:
@@ -196,7 +202,7 @@ func rescue(indices: PackedInt32Array) -> void:
 			_all[i].kill()
 			count += 1
 	if count > 0:
-		Events.boids_rescued.emit(count)
+		boids_rescued.emit(count)
 
 
 ## Kills boids without counting them as rescued.

@@ -1,7 +1,8 @@
 @tool
 class_name SpawnZone
 extends Marker2D
-## Start point of a swarm. Spawns the swarm as soon as World calls setup().
+### Start point of a swarm. Spawns the swarm as soon as World calls setup().
+## The scene is in the global group uses_boids (Node dock > Groups).
 
 @export var radius: float = 160.0:
 	set(v):
@@ -9,11 +10,6 @@ extends Marker2D
 		queue_redraw()
 ## Number of boids in this swarm.
 @export var boid_count: int = 60
-
-
-func _ready() -> void:
-	add_to_group(&"uses_boids")
-
 
 func setup(boid_world: BoidWorld) -> void:
 	boid_world.spawn_swarm(global_position, boid_count, radius)

@@ -14,8 +14,8 @@ var _required_reached := false
 
 
 func _ready() -> void:
-	Events.boids_rescued.connect(_on_boids_rescued)
 	Events.item_used.connect(_on_item_used)
+	boid_world.boids_rescued.connect(_on_boids_rescued)
 	boid_world.boid_died.connect(_on_boid_died)
 	set_process(false)
 

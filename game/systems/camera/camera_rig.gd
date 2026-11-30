@@ -8,13 +8,13 @@ extends Camera2D
 @export var zoom_step: float = 1.15
 @export var min_zoom: float = 0.25
 @export var max_zoom: float = 2.0
-@export var zoom_enabled: bool = true
+@export var zoom_enabled: bool = false
 
 var _world_rect: Rect2 = Rect2(0, 0, 6400, 3600)
 
 func _ready() -> void:
 	# set start zoom here
-	var zoom_amount: float = 0.7
+	var zoom_amount: float = 1.0
 	zoom = Vector2(zoom_amount, zoom_amount)
 
 

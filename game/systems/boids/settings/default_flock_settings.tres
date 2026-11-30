@@ -1,6 +1,8 @@
-[gd_resource type="Resource" script_class="FlockSettings" format=3]
+[gd_resource type="Resource" script_class="FlockSettings" format=3 uid="uid://bi68opudlh5rh"]
 
 [ext_resource type="Script" uid="uid://bjsauqgjgxhqb" path="res://systems/boids/flock_settings.gd" id="1_settings"]
 
 [resource]
 script = ExtResource("1_settings")
+perception_radius = 40.0
+separation_radius = 19.0

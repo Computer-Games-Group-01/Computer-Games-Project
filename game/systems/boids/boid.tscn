@@ -5,6 +5,5 @@
 
 [node name="Boid" type="Sprite2D" unique_id=1845182533]
 texture_filter = 1
-scale = Vector2(2, 2)
 texture = ExtResource("1_aet3g")
 script = ExtResource("1_boid")

@@ -46,7 +46,9 @@ extends BoidZone
 
 ## Seconds since the field entered the scene. Drives fade-in and the animations in _draw().
 var _time: float = 0.0
-
+## presence() of this frame, set in _process(). Fields process before the BoidWorld,
+## so get_force_on() reads it without computing it again for every boid.
+var _presence: float = 0.0
 
 func _ready() -> void:
 	super()
@@ -69,16 +71,16 @@ func get_reach() -> float:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_presence = presence()
 	queue_redraw()
 
 
 ## Acceleration (px/s²) this field applies to [param boid], including fade-in and decay.
 ## Do not override; override [method _compute_force] instead.
 func get_force_on(boid: Boid) -> Vector2:
-	var factor := presence()
-	if factor <= 0.0:
+	if _presence <= 0.0:
 		return Vector2.ZERO
-	return _compute_force(boid) * factor
+	return _compute_force(boid) * _presence
 
 
 ## How strongly the field is present right now, 0 to 1: fade-in,

@@ -16,7 +16,6 @@ var _required_reached := false
 func _ready() -> void:
 	Events.item_used.connect(_on_item_used)
 	boid_world.boids_rescued.connect(_on_boids_rescued)
-	boid_world.boid_died.connect(_on_boid_died)
 	set_process(false)
 
 
@@ -40,6 +39,9 @@ func finish_round() -> void:
 
 func _process(delta: float) -> void:
 	_result.duration += delta
+	# Rescued and killed boids leave boid_count() at once, so one check per frame sees them all.
+	if boid_world.boid_count() != _result.remaining:
+		_check()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -52,7 +54,6 @@ func _on_boids_rescued(count: int) -> void:
 	if _result.finished:
 		return
 	_result.rescued += count
-	_check()
 
 
 func _on_item_used(item_id: StringName) -> void:
@@ -62,11 +63,6 @@ func _on_item_used(item_id: StringName) -> void:
 		push_warning("Events.item_used was sent without an id, it is not counted.")
 		return
 	_result.item_usage[item_id] = _result.uses_of(item_id) + 1
-
-
-func _on_boid_died(_boid: Boid) -> void:
-	_check()
-
 
 func _check() -> void:
 	if _result.finished:

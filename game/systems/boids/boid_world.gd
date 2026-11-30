@@ -10,7 +10,6 @@ extends Node2D
 ##
 ## Der BoidWorld bleibt bei Position (0,0) – Boid-Positionen sind Weltkoordinaten.
 
-signal boid_died(boid: Boid)
 ## Boids were rescued, e.g. by a RescueZone. They disappear at the start of the next frame.
 signal boids_rescued(count: int)
 ## Ein Schwarm ist von selbst in mehrere Teile zerfallen (original bleibt das größte Teil).
@@ -223,8 +222,10 @@ func clear() -> void:
 	_n = 0
 	_frag_dirty = true
 
+## Living boids. Boids killed or rescued this frame no longer count,
+## even though they are removed only at the start of the next frame.
 func boid_count() -> int:
-	return _all.size()
+	return _all.size() - _dead.size()
 
 ## Registers a zone. Called by BoidZone.setup(), do not call it directly.
 func add_zone(zone: BoidZone) -> void:
@@ -292,7 +293,6 @@ func _purge_dead() -> void:
 			swarm.boids.erase(boid)
 			if swarm.is_empty():
 				_remove_swarm(swarm)
-		boid_died.emit(boid)
 		boid.queue_free()
 	_dead.clear()
 

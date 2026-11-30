@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://b4vwiyd7ynm5i" path="res://components/decay_visual/decay_visual.gd" id="3_k550l"]
 
 [node name="BlackHole" type="Node2D" unique_id=361803571 node_paths=PackedStringArray("lifetime")]
+z_index = 5
 script = ExtResource("1_hole")
 core_radius = 32.0
 min_radius = 64.0

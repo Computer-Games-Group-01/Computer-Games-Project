@@ -6,15 +6,19 @@
 script = ExtResource("1_hk6b7")
 
 [node name="Terrain" type="Node2D" parent="." unique_id=613200611]
+z_index = 2
 
 [node name="Spawns" type="Node2D" parent="." unique_id=2054372065]
+z_index = 5
 
 [node name="Goals" type="Node2D" parent="." unique_id=1485793609]
-z_index = 2
+z_index = 5
 
 [node name="Obstacles" type="Node2D" parent="." unique_id=562670060]
+z_index = 2
 
 [node name="Fields" type="Node2D" parent="." unique_id=556887336]
+z_index = 5
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1817732673]
-z_index = 2
+z_index = 4

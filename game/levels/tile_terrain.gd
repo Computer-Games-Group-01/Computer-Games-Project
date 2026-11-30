@@ -45,3 +45,4 @@ func _bake() -> void:
 	collision.background_texture = null
 	collision.global_position = rect.get_center()
 	collision.map_texture = ImageTexture.create_from_image(img)   # triggers the SDF rebuild
+	

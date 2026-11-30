@@ -111,8 +111,7 @@ func _compute_force(boid: Boid) -> Vector2:
 		return Vector2.ZERO
 
 	# Soft edge: full strength up to 75 % of the radius, then fade out.
-	var t := clampf((radius - dist) / (radius * 0.25), 0.0, 1.0)
-	var falloff := t * t * (3.0 - 2.0 * t)
+	var falloff := smoothstep(radius, radius * 0.75, dist)
 
 	var inward := offset / dist
 	# Clockwise on screen (y points down) = inward.orthogonal()

@@ -10,18 +10,13 @@ extends PointLight2D
 ## so several anglerfish don't pulse in sync.
 @export var random_phase: bool = true
 
-## Energy set in the inspector; the pulse oscillates around it.
-var _base_energy: float
-## Current position in the pulse (radians).
-var _t: float = 0.0
-
 
 func _ready() -> void:
-	_base_energy = energy
+	# Endless sine wave between dim and bright, around the Energy set in the inspector.
+	var dim := energy * (1.0 - pulse_amount)
+	var bright := energy * (1.0 + pulse_amount)
+	var tween := create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(self, "energy", bright, pulse_period * 0.5).from(dim)
+	tween.tween_property(self, "energy", dim, pulse_period * 0.5)
 	if random_phase:
-		_t = randf() * TAU
-
-
-func _process(delta: float) -> void:
-	_t += delta * TAU / pulse_period
-	energy = _base_energy * (1.0 + pulse_amount * sin(_t))
+		tween.custom_step(randf() * pulse_period)

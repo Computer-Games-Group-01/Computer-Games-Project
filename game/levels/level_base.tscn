@@ -1,6 +1,38 @@
 [gd_scene format=3 uid="uid://m8hlww5uhygp"]
 
 [ext_resource type="Script" uid="uid://cajksi1xc2iyr" path="res://levels/level_root.gd" id="1_hk6b7"]
+[ext_resource type="Texture2D" uid="uid://2yp3ubkydlw6" path="res://assets/level/fore_and_background_assets/pink_fish.png" id="2_5f4n4"]
+[ext_resource type="Texture2D" uid="uid://cudwx2tvmx4de" path="res://assets/level/fore_and_background_assets/big_fish_skeleton.png" id="2_nmr65"]
+[ext_resource type="Texture2D" uid="uid://b57l1scqp04h6" path="res://assets/level/fore_and_background_assets/sand_algae.png" id="3_twsyw"]
+[ext_resource type="Texture2D" uid="uid://c0k7ee7vnltcc" path="res://assets/level/fore_and_background_assets/fish_skeleton.png" id="3_vmt1o"]
+[ext_resource type="Texture2D" uid="uid://sucrbb6d24ea" path="res://assets/level/fore_and_background_assets/seahorse.png" id="4_6hf62"]
+[ext_resource type="Texture2D" uid="uid://jemjg0axx1vu" path="res://assets/level/fore_and_background_assets/stone_algae.png" id="5_kuw7y"]
+[ext_resource type="Texture2D" uid="uid://duhps8bh1blxs" path="res://assets/level/fore_and_background_assets/bubbles.png" id="6_gei2l"]
+[ext_resource type="Texture2D" uid="uid://bsc6mythixmdc" path="res://assets/level/fore_and_background_assets/treasure_chest.png" id="9_vy5pf"]
+[ext_resource type="Texture2D" uid="uid://b4b7ew7jo6akv" path="res://assets/level/fore_and_background_assets/stone_with_algae.png" id="10_ls7uu"]
+[ext_resource type="Texture2D" uid="uid://x2nhsquqywbl" path="res://assets/level/fore_and_background_assets/stone_with_algae_animation.png" id="11_twsyw"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6hf62"]
+atlas = ExtResource("11_twsyw")
+region = Rect2(0, 0, 46, 46)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kuw7y"]
+atlas = ExtResource("11_twsyw")
+region = Rect2(46, 0, 46, 46)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ysnic"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6hf62")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kuw7y")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}]
 
 [node name="LevelBase" type="Node2D" unique_id=1397165770]
 script = ExtResource("1_hk6b7")
@@ -22,3 +54,56 @@ z_index = 5
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1817732673]
 z_index = 4
+
+[node name="BackgroundAssets" type="Node2D" parent="." unique_id=632566952]
+z_index = 1
+scale = Vector2(5, 5)
+
+[node name="PinkFish" type="Sprite2D" parent="BackgroundAssets" unique_id=852699925]
+position = Vector2(-16, 7)
+texture = ExtResource("2_5f4n4")
+
+[node name="SandAlgae" type="Sprite2D" parent="BackgroundAssets" unique_id=955769080]
+position = Vector2(-18.8, 25.999998)
+texture = ExtResource("3_twsyw")
+
+[node name="Seahorse" type="Sprite2D" parent="BackgroundAssets" unique_id=1625490870]
+position = Vector2(-18.399994, 61.399998)
+texture = ExtResource("4_6hf62")
+
+[node name="StoneAlgae" type="Sprite2D" parent="BackgroundAssets" unique_id=655236368]
+position = Vector2(-58, 20.8)
+texture = ExtResource("5_kuw7y")
+
+[node name="Bubbles" type="Sprite2D" parent="BackgroundAssets" unique_id=1331747077]
+position = Vector2(-52.999996, 58.599995)
+texture = ExtResource("6_gei2l")
+
+[node name="ForegroundAssets" type="Node2D" parent="." unique_id=1303025821]
+z_index = 6
+position = Vector2(0.9999999, 47.000004)
+scale = Vector2(5, 5)
+
+[node name="BigFishSkeleton" type="Sprite2D" parent="ForegroundAssets" unique_id=1074640787]
+position = Vector2(17, -23)
+texture = ExtResource("2_nmr65")
+
+[node name="FishSkeleton" type="Sprite2D" parent="ForegroundAssets" unique_id=1742809176]
+position = Vector2(46, -16)
+texture = ExtResource("3_vmt1o")
+
+[node name="TreasureChest" type="Sprite2D" parent="ForegroundAssets" unique_id=319501823]
+position = Vector2(75.2, -28)
+texture = ExtResource("9_vy5pf")
+
+[node name="StoneWithAlgae" type="Sprite2D" parent="ForegroundAssets" unique_id=1642755650]
+position = Vector2(113.59999, -35.999996)
+texture = ExtResource("10_ls7uu")
+
+[node name="StoneWithAlgaeAnimated" type="AnimatedSprite2D" parent="ForegroundAssets" unique_id=1944474446]
+position = Vector2(27.799995, -54.199997)
+scale = Vector2(0.99999994, 0.99999994)
+sprite_frames = SubResource("SpriteFrames_ysnic")
+autoplay = "default"
+frame_progress = 0.6931923
+speed_scale = 0.2

@@ -101,8 +101,6 @@ func _sample_sdf(p: Vector2) -> float:
 
 func _draw() -> void:
 	var size := Vector2(_w, _h) * pixel_scale
-	if background_texture != null:
-		draw_texture_rect(background_texture, Rect2(-size * 0.5, size), false)
 	if draw_texture and map_texture != null:
 		draw_texture_rect(map_texture, Rect2(-size * 0.5, size), false)
 

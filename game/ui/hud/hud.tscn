@@ -40,11 +40,6 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Schwärme: –"
 
-[node name="FieldLabel" type="Label" parent="Panel/Margin/VBox" unique_id=185292056]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Feldtyp: –"
-
 [node name="SplitButton" type="Button" parent="Panel/Margin/VBox" unique_id=1077525968]
 unique_name_in_owner = true
 layout_mode = 2

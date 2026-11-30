@@ -85,7 +85,7 @@ grow_vertical = 0
 theme_override_colors/font_color = Color(1, 1, 1, 0.6)
 text = "Linksklick: Feld setzen (ziehen = Größe)  ·  Rechtsklick: Feld entfernen  ·  Q/E: Feld kleiner/größer  ·  Fähigkeit: Taste im Slot, Klick, F oder Shift+Mausrad  ·  Item: Taste im Slot oder Klick 
 
-WASD: Kamera  ·  Mausrad: Zoom  ·  Space: Schwarm teilen  ·  M: vereinen  ·  Tab: Schwarm wechseln  ·  F3: Debug  ·  F4: Test-Items"
+WASD: Kamera   ·  Space: Schwarm teilen  ·  M: vereinen  ·  Tab: Schwarm wechseln  ·  F3: Debug  ·  F4: Test-Items"
 vertical_alignment = 2
 autowrap_mode = 3
 

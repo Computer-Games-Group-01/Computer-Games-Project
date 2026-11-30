@@ -9,18 +9,16 @@ extends Node2D
 ##   Shift + mouse wheel   next/previous ability
 ##   1, 2, … or a click    select that ability (Input Map: ability_1, ability_2, …)
 ##   X, C, V or a click    use that item (Input Map: item_1, item_2, …)
-##   Space, M, Tab         split swarm, merge nearby swarms, select next swarm
 ##   F3                    BoidWorld debug overlay
 ##   F4                    add the debug items (debug builds only)
 ##
 ## Abilities are the field types and always available. Items are collected and sit in the
 ## [ItemInventory]. All keys are actions in Project Settings > Input Map.
+## Swarm actions (Space, M, Tab) live in [SwarmCommands].
 ## The default size of a field is the radius set in its own scene.
 
 ## The simulation. Placed fields are registered here.
 @export var boid_world: BoidWorld
-## Moves to the new swarm when the swarm changes.
-@export var camera: CameraRig
 ## Placed fields are added here.
 @export var fields_root: Node2D
 ## Rules for placed fields when the level has none of its own ([member LevelInfo.field_rules]).
@@ -33,16 +31,6 @@ extends Node2D
 @export_range(0.0, 100.0, 1.0, "suffix:px") var drag_threshold: float = 14.0
 ## Share of the radius per second while Q or E is held.
 @export_range(0.1, 5.0, 0.05) var resize_rate: float = 1.2
-
-@export_group("Swarm split")
-## Field that pulls the halves apart. Its size is set in its own scene.
-@export var tear_scene: PackedScene
-## Distance (px) of the two tear fields from the swarm centre.
-@export_range(0.0, 2000.0, 10.0, "or_greater", "suffix:px") var tear_distance: float = 520.0
-
-@export_group("Swarm merge")
-## Swarms whose centres are closer than this are merged.
-@export_range(0.0, 3000.0, 10.0, "or_greater", "suffix:px") var merge_distance: float = 700.0
 
 @export_group("Debug")
 ## Items F4 adds to the inventory, to test the item bar without pickups. Debug builds only.
@@ -60,7 +48,6 @@ var _last_field: GravityField = null
 
 
 func _ready() -> void:
-	boid_world.swarm_fragmented.connect(_on_swarm_fragmented)
 	for type: FieldType in field_types:
 		if type.id.is_empty():
 			push_warning("FieldType '%s' has no id. Set it in its .tres file." % type.display_name)
@@ -85,12 +72,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_step_ability(1)
 	elif event.is_action_pressed(InputActions.ABILITY_PREVIOUS):
 		_step_ability(-1)
-	elif event.is_action_pressed(InputActions.SWARM_SPLIT):
-		split_active_swarm()
-	elif event.is_action_pressed(InputActions.SWARM_MERGE):
-		merge_nearby_swarms()
-	elif event.is_action_pressed(InputActions.SWARM_NEXT):
-		select_next_swarm()
 	elif event.is_action_pressed(InputActions.DEBUG_OVERLAY):
 		boid_world.debug_draw = not boid_world.debug_draw
 	elif event.is_action_pressed(InputActions.DEBUG_GIVE_ITEMS) and OS.is_debug_build():
@@ -144,54 +125,6 @@ func select_ability(index: int) -> void:
 ## Uses one item from item slot [param index] (see [method ItemInventory.use]).
 func use_item(index: int) -> void:
 	_items.use(index)
-
-
-## Selects the next swarm and moves the camera there.
-func select_next_swarm() -> void:
-	boid_world.select_next_swarm()
-	if boid_world.active_swarm != null:
-		camera.focus_on(boid_world.active_swarm.centroid())
-
-
-## Splits the active swarm into two halves. Two short-lived fields
-## on opposite sides pull the halves apart.
-func split_active_swarm() -> void:
-	var swarm := boid_world.active_swarm
-	if swarm == null or swarm.size() < boid_world.settings.min_split_size:
-		Events.message.emit("Schwarm ist zu klein zum Teilen")
-		return
-	var center := swarm.centroid()
-	var heading := swarm.average_velocity()
-	# Cut across the direction of travel, so the halves fly apart sideways.
-	var axis := heading.orthogonal().normalized() if heading.length() > 5.0 \
-			else Vector2.from_angle(randf() * TAU)
-	var halves := boid_world.split_swarm(swarm, axis)
-	Events.item_used.emit(ItemIds.SWARM_SPLIT)
-	_spawn_tear_field(halves[0], center + axis * tear_distance)
-	_spawn_tear_field(halves[1], center - axis * tear_distance)
-	Events.message.emit("Schwarm #%d geteilt" % swarm.id)
-
-
-func merge_nearby_swarms() -> void:
-	var count := boid_world.merge_nearby(merge_distance)
-	if count > 0:
-		Events.message.emit("%d Schwarm/Schwärme vereint" % count)
-		Events.item_used.emit(ItemIds.SWARM_MERGE)
-	else:
-		Events.message.emit("Kein Schwarm in Reichweite zum Vereinen")
-
-
-func _on_swarm_fragmented(original: Swarm, new_swarms: Array[Swarm]) -> void:
-	Events.message.emit("Schwarm #%d zerfallen in %d Teile" % [original.id, new_swarms.size() + 1])
-
-
-func _spawn_tear_field(target: Swarm, pos: Vector2) -> void:
-	var field := tear_scene.instantiate() as GravityField
-	fields_root.add_child(field)
-	field.global_position = pos
-	field.color = target.color
-	field.target_swarm = target  # affects only its own half
-	field.setup(boid_world)
 
 
 ## Places a field of the selected type at the mouse cursor, if the limits allow it.

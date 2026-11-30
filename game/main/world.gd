@@ -1,12 +1,12 @@
 class_name World
 extends Node2D
-## Holds the current level and every system each level needs:
-## BoidWorld, PlayerController, CameraRig and RoundRules.
+## BoidWorld, PlayerController, SwarmCommands, CameraRig and RoundRules.
 
 @onready var level_slot: Node2D = %LevelSlot
 @onready var player_fields: Node2D = %PlayerFields
 @onready var boid_world: BoidWorld = %BoidWorld
 @onready var player_controller: PlayerController = %PlayerController
+@onready var swarm_commands: SwarmCommands = %SwarmCommands
 @onready var camera: CameraRig = %CameraRig
 @onready var round_rules: RoundRules = %RoundRules
 

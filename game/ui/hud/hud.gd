@@ -21,11 +21,11 @@ var _result := RoundResult.new()
 
 
 func _ready() -> void:
-	%SplitButton.pressed.connect(func() -> void: split_requested.emit())
-	%MergeButton.pressed.connect(func() -> void: merge_requested.emit())
-	%NextButton.pressed.connect(func() -> void: next_swarm_requested.emit())
-	%AbilityBar.slot_pressed.connect(ability_pressed.emit)
-	%ItemBar.slot_pressed.connect(item_pressed.emit)
+	(%SplitButton as BaseButton).pressed.connect(split_requested.emit)
+	(%MergeButton as BaseButton).pressed.connect(merge_requested.emit)
+	(%NextButton as BaseButton).pressed.connect(next_swarm_requested.emit)
+	(%AbilityBar as SlotBar).slot_pressed.connect(ability_pressed.emit)
+	(%ItemBar as SlotBar).slot_pressed.connect(item_pressed.emit)
 	_message.modulate.a = 0.0
 	Events.swarm_stats_changed.connect(_on_swarm_stats_changed)
 	Events.round_progress.connect(_on_round_progress)

@@ -15,13 +15,14 @@ extends BoidZone
 
 ## Smallest and largest [member radius] (px). Every change of the radius is clamped to this range.
 ## Declared before [member radius] so they are set first when a scene is loaded.
-@export var min_radius: float = 60.0
-@export var max_radius: float = 1400.0
-## Size of the area of effect (px). Can be changed at runtime with the mouse and Q/E.
-@export var radius: float = 300.0:
+@export_range(1.0, 2000.0, 1.0, "or_greater", "suffix:px") var min_radius: float = 60.0
+@export_range(1.0, 2000.0, 1.0, "or_greater", "suffix:px") var max_radius: float = 1400.0
+## Size of the area of effect. Also the size a placed field starts with.
+## Can be changed at runtime with the mouse and Q/E.
+@export_range(1.0, 2000.0, 1.0, "or_greater", "suffix:px") var radius: float = 300.0:
 	set = set_radius
-## Maximum acceleration (px/s²) the field applies to boids.
-@export var strength: float = 900.0
+## Maximum acceleration the field applies to boids.
+@export_range(0.0, 5000.0, 10.0, "or_greater", "suffix:px/s²") var strength: float = 900.0
 ## Radius of the orbit ring as a share of [member radius] (0 = pull to the centre).
 @export_range(0.0, 0.9, 0.01) var orbit_ratio: float = 0.15
 ## 0 = attract only, 1 = mostly orbit.

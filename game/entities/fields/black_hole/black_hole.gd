@@ -5,8 +5,8 @@ extends GravityField
 ## Shows how little a new field type needs: only [method _compute_force] and [method _draw]
 ## are overridden. Fade-in, lifetime and decay come from [GravityField].
 
-## Radius (px) of the core. Boids that reach it die.
-@export var core_radius: float = 30.0
+## Radius of the core. Boids that reach it die.
+@export_range(1.0, 500.0, 1.0, "or_greater", "suffix:px") var core_radius: float = 30.0
 
 
 func _compute_force(boid: Boid) -> Vector2:

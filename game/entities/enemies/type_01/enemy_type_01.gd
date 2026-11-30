@@ -1,66 +1,53 @@
 @tool
 class_name Enemy
 extends BoidZone
-## Jäger: patrouilliert, verfolgt Boids in Sichtweite, tötet bei Berührung.
+## Hunter: patrols, chases boids in sight and kills them on contact.
 
-@export var kill_radius: float = 40.0:
+## Boids closer than this die.
+@export_range(0.0, 200.0, 1.0, "or_greater", "suffix:px") var kill_radius: float = 40.0:
 	set(v):
 		kill_radius = v
 		queue_redraw()
-@export var scare_radius: float = 320.0:
+## Boids closer than this are pushed away.
+@export_range(0.0, 1000.0, 1.0, "or_greater", "suffix:px") var scare_radius: float = 320.0:
 	set(v):
 		scare_radius = v
 		queue_redraw()
-@export var scare_strength: float = 1200.0
-@export var patrol_speed: float = 120.0
-## Muss über der Boid-Geschwindigkeit liegen (ca. 190-230), sonst fängt er nichts.
-@export var chase_speed: float = 260.0
-## 0 = verfolgt nicht (reine Falle/Wächter)
-@export var sight_range: float = 500.0
-## Patrouillenpunkte relativ zur Startposition. Leer = steht still.
+## Push at the enemy's position; it fades to 0 at scare_radius.
+@export_range(0.0, 5000.0, 10.0, "or_greater", "suffix:px/s²") var scare_strength: float = 1200.0
+## Speed between the patrol points.
+@export_range(0.0, 1000.0, 1.0, "or_greater", "suffix:px/s") var patrol_speed: float = 120.0
+## Must be above the boid speed (about 190 to 230), otherwise it catches nothing.
+@export_range(0.0, 1000.0, 1.0, "or_greater", "suffix:px/s") var chase_speed: float = 260.0
+## 0 = does not chase (pure trap or guard).
+@export_range(0.0, 2000.0, 1.0, "or_greater", "suffix:px") var sight_range: float = 500.0
+## Patrol points relative to the start position. Empty = stands still.
 @export var patrol_offsets: Array[Vector2] = []
-
-## Minimum horizontal speed (px/s) before the fish turns around.
+## Minimum horizontal speed before the fish turns around.
 ## Prevents flickering while chasing almost vertically.
-@export var flip_min_speed: float = 20.0
+@export_range(0.0, 200.0, 1.0, "suffix:px/s") var flip_min_speed: float = 20.0
 
-## Holds sprite and light so both are mirrored together.
-@onready var _visual: Node2D = $Visual
 ## Position of the previous frame, used to derive the movement direction.
 var _last_pos: Vector2
 ## True while the debug radii are drawn (F3 overlay).
 var _debug_drawn: bool = false
-
-
+## Start position; the patrol points are relative to it.
 var _home: Vector2
-var _home_set: bool = false
 var _patrol_index: int = 0
 
-
-func get_reach() -> float:
-	# kill_radius darf nie größer sein als die Reichweite, sonst wird nie getötet
-	return maxf(scare_radius, kill_radius)
+## Holds sprite and light so both are mirrored together.
+@onready var _visual: Node2D = $Visual
 
 
-## Wird vom BoidWorld nur für Boids innerhalb von get_reach() aufgerufen.
-func get_force_on(boid: Boid) -> Vector2:
-	var away := boid.position - global_position
-	var d := away.length()
-	if d <= kill_radius:
-		boid.kill()
-		return Vector2.ZERO
-	if d >= scare_radius:
-		return Vector2.ZERO
-	return away / d * scare_strength * (1.0 - d / scare_radius)
+func _ready() -> void:
+	super()
+	_home = global_position
+	_last_pos = global_position
 
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	if not _home_set:
-		_home = global_position
-		_home_set = true
-		_last_pos = global_position
 	# Before any early return, so facing updates in every movement state.
 	_update_facing(delta)
 	# Redraw only when the F3 debug overlay is toggled.
@@ -80,6 +67,32 @@ func _process(delta: float) -> void:
 		_patrol_index = (_patrol_index + 1) % patrol_offsets.size()
 
 
+func _draw() -> void:
+	# Debug radii only in the editor or with the F3 overlay.
+	if not (Engine.is_editor_hint() or _debug_drawn):
+		return
+	draw_circle(Vector2.ZERO, scare_radius, Color(1, 0.3, 0.3, 0.05))
+	draw_arc(Vector2.ZERO, scare_radius, 0.0, TAU, 48, Color(1, 0.3, 0.3, 0.25), 2.0, true)
+	draw_circle(Vector2.ZERO, kill_radius, Color(1, 0.25, 0.25, 0.9))
+
+
+func get_reach() -> float:
+	# kill_radius must never exceed the reach, otherwise nothing is ever killed.
+	return maxf(scare_radius, kill_radius)
+
+
+## BoidWorld calls this only for boids within get_reach().
+func get_force_on(boid: Boid) -> Vector2:
+	var away := boid.position - global_position
+	var d := away.length()
+	if d <= kill_radius:
+		boid.kill()
+		return Vector2.ZERO
+	if d >= scare_radius:
+		return Vector2.ZERO
+	return away / d * scare_strength * (1.0 - d / scare_radius)
+
+
 ## Index of the nearest boid in sight, -1 = none.
 func _nearest_boid() -> int:
 	if boids == null or sight_range <= 0.0:
@@ -93,19 +106,11 @@ func _nearest_boid() -> int:
 			best = i
 	return best
 
-	## Faces the visual in the direction of the last frame's movement.
+
+## Faces the visual in the direction of the last frame's movement.
 ## The art faces right; moving left mirrors it.
 func _update_facing(delta: float) -> void:
 	var dx := global_position.x - _last_pos.x
 	_last_pos = global_position
 	if absf(dx) > flip_min_speed * delta:
 		_visual.scale.x = -1.0 if dx < 0.0 else 1.0
-
-
-func _draw() -> void:
-		# Debug radii only in the editor or with the F3 overlay.
-	if not (Engine.is_editor_hint() or _debug_drawn):
-		return
-	draw_circle(Vector2.ZERO, scare_radius, Color(1, 0.3, 0.3, 0.05))
-	draw_arc(Vector2.ZERO, scare_radius, 0.0, TAU, 48, Color(1, 0.3, 0.3, 0.25), 2.0, true)
-	draw_circle(Vector2.ZERO, kill_radius, Color(1, 0.25, 0.25, 0.9))

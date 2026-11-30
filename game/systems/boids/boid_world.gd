@@ -10,8 +10,6 @@ extends Node2D
 ##
 ## Der BoidWorld bleibt bei Position (0,0) – Boid-Positionen sind Weltkoordinaten.
 
-signal swarm_created(swarm: Swarm)
-signal swarm_removed(swarm: Swarm)
 signal boid_died(boid: Boid)
 ## Ein Schwarm ist von selbst in mehrere Teile zerfallen (original bleibt das größte Teil).
 signal swarm_fragmented(original: Swarm, new_swarms: Array[Swarm])
@@ -19,7 +17,7 @@ signal swarm_fragmented(original: Swarm, new_swarms: Array[Swarm])
 @export var settings: FlockSettings
 @export var boid_scene: PackedScene
 @export var swarm_colors: Array[Color] = [
-	Color("913B65"), Color("8B2E49"), Color("BA3D4B"), Color("114038"), 
+	Color("913B65"), Color("8B2E49"), Color("BA3D4B"), Color("114038"),
 	Color("#337961"), Color("#48497B"), Color("D36E45")
 ]
 
@@ -221,7 +219,7 @@ func clear() -> void:
 
 func boid_count() -> int:
 	return _all.size()
-	
+
 ## Registers a zone. Called by BoidZone.setup(), do not call it directly.
 func add_zone(zone: BoidZone) -> void:
 	if not _zones.has(zone):
@@ -240,7 +238,6 @@ func _create_swarm(color: Color) -> Swarm:
 	_next_swarm_id += 1
 	swarms.append(swarm)
 	_frag_dirty = true
-	swarm_created.emit(swarm)
 	return swarm
 
 
@@ -249,7 +246,6 @@ func _remove_swarm(swarm: Swarm) -> void:
 	_frag_dirty = true
 	if active_swarm == swarm:
 		active_swarm = swarms[0] if not swarms.is_empty() else null
-	swarm_removed.emit(swarm)
 
 
 func _shift_hue(c: Color, amount: float) -> Color:

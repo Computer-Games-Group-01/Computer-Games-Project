@@ -84,19 +84,12 @@ func current_type() -> FieldType:
 		return field_types[_type_index]
 	return null
 
-
-## Name of the selected field type.
-func current_type_name() -> String:
-	var type := current_type()
-	return type.display_name if type != null else "Feld"
-
-
 ## Makes ability [param index] (0 = first field type) the one placed next.
 ## Out of range = no change.
 func select_ability(index: int) -> void:
 	if index >= 0 and index < field_types.size():
 		_select_type(index)
-		
+
 ## Uses one item from item slot [param index] (see [method ItemInventory.use]).
 func use_item(index: int) -> void:
 	_items.use(index)

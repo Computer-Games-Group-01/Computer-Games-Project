@@ -92,7 +92,7 @@ func _nearest_boid() -> int:
 			best_d = d
 			best = i
 	return best
-	
+
 	## Faces the visual in the direction of the last frame's movement.
 ## The art faces right; moving left mirrors it.
 func _update_facing(delta: float) -> void:
@@ -100,7 +100,7 @@ func _update_facing(delta: float) -> void:
 	_last_pos = global_position
 	if absf(dx) > flip_min_speed * delta:
 		_visual.scale.x = -1.0 if dx < 0.0 else 1.0
-	
+
 
 func _draw() -> void:
 		# Debug radii only in the editor or with the F3 overlay.

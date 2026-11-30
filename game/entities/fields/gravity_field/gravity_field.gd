@@ -44,9 +44,7 @@ extends BoidZone
 ## Seconds over which the strength fades out right before the field expires.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var fade_out_time: float = 0.3
 
-## Seconds since the field entered the scene.
-var _age: float = 0.0
-## Running time for animations in _draw().
+## Seconds since the field entered the scene. Drives fade-in and the animations in _draw().
 var _time: float = 0.0
 
 
@@ -70,7 +68,6 @@ func get_reach() -> float:
 
 
 func _process(delta: float) -> void:
-	_age += delta
 	_time += delta
 	queue_redraw()
 
@@ -101,7 +98,7 @@ func presence() -> float:
 func spawn_alpha() -> float:
 	if fade_in_time <= 0.0:
 		return 1.0
-	return clampf(_age / fade_in_time, 0.0, 1.0)
+	return clampf(_time / fade_in_time, 0.0, 1.0)
 
 
 ## Raw acceleration of this field type, before fade-in and decay. Override in subclasses.

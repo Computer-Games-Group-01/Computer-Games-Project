@@ -6,6 +6,9 @@
 
 [node name="BlackHole" type="Node2D" unique_id=361803571 node_paths=PackedStringArray("lifetime")]
 script = ExtResource("1_hole")
+core_radius = 32.0
+min_radius = 64.0
+max_radius = 512.0
 radius = 420.0
 swirl = 0.6
 color = Color(0.75, 0.35, 1, 1)

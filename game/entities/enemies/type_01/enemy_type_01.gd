@@ -55,6 +55,8 @@ func _process(delta: float) -> void:
 	if dbg != _debug_drawn:
 		_debug_drawn = dbg
 		queue_redraw()
+	if boids != null:
+		boids.kill(boids.query_circle(global_position, kill_radius))
 	var prey := _nearest_boid()
 	if prey >= 0:
 		global_position = global_position.move_toward(boids.position_of(prey), chase_speed * delta)
@@ -77,18 +79,14 @@ func _draw() -> void:
 
 
 func get_reach() -> float:
-	# kill_radius must never exceed the reach, otherwise nothing is ever killed.
-	return maxf(scare_radius, kill_radius)
+	return scare_radius
 
 
-## BoidWorld calls this only for boids within get_reach().
+## BoidWorld calls this only for boids within get_reach(). Killing happens in _process().
 func get_force_on(boid: Boid) -> Vector2:
 	var away := boid.position - global_position
 	var d := away.length()
-	if d <= kill_radius:
-		boid.kill()
-		return Vector2.ZERO
-	if d >= scare_radius:
+	if d <= kill_radius or d >= scare_radius:
 		return Vector2.ZERO
 	return away / d * scare_strength * (1.0 - d / scare_radius)
 

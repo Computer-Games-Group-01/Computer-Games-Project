@@ -27,6 +27,7 @@ position = Vector2(483, 1449)
 
 [node name="RescueZone" parent="Goals" parent_id_path=PackedInt32Array(1485793609) index="0" unique_id=850718578 instance=ExtResource("12_ng00s")]
 position = Vector2(1576, 1930)
+pull_radius_factor = 1.5
 
 [node name="EnemyType01" parent="Enemies" parent_id_path=PackedInt32Array(1817732673) index="0" unique_id=1437521892 instance=ExtResource("14_cfw67")]
 position = Vector2(1633, 3274)

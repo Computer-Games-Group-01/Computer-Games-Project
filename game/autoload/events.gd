@@ -5,7 +5,7 @@ extends Node
 @warning_ignore_start("unused_signal")
 
 signal level_started(info: LevelInfo)
-signal round_progress(result: RoundResult)
+signal round_progressed(result: RoundResult)
 signal level_won(result: RoundResult)
 signal level_lost(result: RoundResult)
 signal swarm_stats_changed(swarm_count: int, boid_count: int, active_text: String)
@@ -28,4 +28,4 @@ signal item_slot_changed(slot: int, type: ItemType, amount: int)
 signal item_activated(slot: int, type: ItemType, lifetime: Lifetime)
 ## The effect of the item from item slot [param slot] has ended.
 signal item_expired(slot: int, type: ItemType)
-signal message(text: String)
+signal message_posted(text: String)

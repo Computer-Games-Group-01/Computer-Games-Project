@@ -47,7 +47,7 @@ func select_next_swarm() -> void:
 func split_active_swarm() -> void:
 	var swarm := boid_world.active_swarm
 	if swarm == null or swarm.size() < boid_world.settings.min_split_size:
-		Events.message.emit("Schwarm ist zu klein zum Teilen")
+		Events.message_posted.emit("Schwarm ist zu klein zum Teilen")
 		return
 	var center := swarm.centroid()
 	var heading := swarm.average_velocity()
@@ -58,21 +58,21 @@ func split_active_swarm() -> void:
 	Events.item_used.emit(ItemIds.SWARM_SPLIT)
 	_spawn_tear_field(halves[0], center + axis * tear_distance)
 	_spawn_tear_field(halves[1], center - axis * tear_distance)
-	Events.message.emit("Schwarm #%d geteilt" % swarm.id)
+	Events.message_posted.emit("Schwarm #%d geteilt" % swarm.id)
 
 
 ## Merges every pair of swarms whose centres are closer than [member merge_distance].
 func merge_nearby_swarms() -> void:
 	var count := boid_world.merge_nearby(merge_distance)
 	if count > 0:
-		Events.message.emit("%d Schwarm/Schwärme vereint" % count)
+		Events.message_posted.emit("%d Schwarm/Schwärme vereint" % count)
 		Events.item_used.emit(ItemIds.SWARM_MERGE)
 	else:
-		Events.message.emit("Kein Schwarm in Reichweite zum Vereinen")
+		Events.message_posted.emit("Kein Schwarm in Reichweite zum Vereinen")
 
 
 func _on_swarm_fragmented(original: Swarm, new_swarms: Array[Swarm]) -> void:
-	Events.message.emit("Schwarm #%d zerfallen in %d Teile" % [original.id, new_swarms.size() + 1])
+	Events.message_posted.emit("Schwarm #%d zerfallen in %d Teile" % [original.id, new_swarms.size() + 1])
 
 
 func _spawn_tear_field(target: Swarm, pos: Vector2) -> void:

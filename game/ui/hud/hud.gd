@@ -28,8 +28,8 @@ func _ready() -> void:
 	(%ItemBar as SlotBar).slot_pressed.connect(item_pressed.emit)
 	_message.modulate.a = 0.0
 	Events.swarm_stats_changed.connect(_on_swarm_stats_changed)
-	Events.round_progress.connect(_on_round_progress)
-	Events.message.connect(flash)
+	Events.round_progressed.connect(_on_round_progress)
+	Events.message_posted.connect(flash)
 	Events.level_won.connect(_on_level_won)
 	Events.level_lost.connect(_on_level_lost)
 

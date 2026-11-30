@@ -28,7 +28,7 @@ func start(info: LevelInfo) -> void:
 	_result.required = ceili(_result.total * info.required_rescue_ratio)
 	_required_reached = false
 	set_process(true)
-	Events.round_progress.emit(_result)
+	Events.round_progressed.emit(_result)
 
 
 ## Ends the round early: success if the minimum goal has been reached.
@@ -68,13 +68,13 @@ func _check() -> void:
 	if _result.finished:
 		return
 	_result.remaining = boid_world.boid_count()
-	Events.round_progress.emit(_result)
+	Events.round_progressed.emit(_result)
 	if _result.remaining == 0:
 		_finish(_result.rescued >= _result.required)
 	elif _result.rescued >= _result.required:
 		if not _required_reached:
 			_required_reached = true
-			Events.message.emit("Mindestziel erreicht! Rette noch mehr oder beende die Runde (Enter).")
+			Events.message_posted.emit("Mindestziel erreicht! Rette noch mehr oder beende die Runde (Enter).")
 	elif _result.rescued + _result.remaining < _result.required:
 		_finish(false)
 
@@ -85,7 +85,7 @@ func _finish(success: bool) -> void:
 	set_process(false)
 	if print_result:
 		print(_result)
-	Events.round_progress.emit(_result)
+	Events.round_progressed.emit(_result)
 	if success:
 		Events.level_won.emit(_result)
 	else:

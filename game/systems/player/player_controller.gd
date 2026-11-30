@@ -133,7 +133,7 @@ func _begin_place() -> void:
 	if type == null or fields_root == null:
 		return
 	if not _inventory.can_place(type):
-		Events.message.emit("Keine Felder vom Typ %s mehr übrig" % type.display_name)
+		Events.message_posted.emit("Keine Felder vom Typ %s mehr übrig" % type.display_name)
 		return
 	var field := type.scene.instantiate() as GravityField
 	fields_root.add_child(field)
@@ -190,7 +190,7 @@ func _pressed_slot(event: InputEvent, count: int, item_slots: bool) -> int:
 func _give_debug_items() -> void:
 	for type: ItemType in debug_items:
 		if type != null and _items.add(type) > 0:
-			Events.message.emit("Kein Platz mehr für %s" % type.display_name)
+			Events.message_posted.emit("Kein Platz mehr für %s" % type.display_name)
 
 
 ## The field whose area contains the mouse cursor (if several: the one with the nearest centre).

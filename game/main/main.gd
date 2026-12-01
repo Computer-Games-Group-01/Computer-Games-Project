@@ -6,9 +6,9 @@ extends Node
 
 
 func _ready() -> void:
-	hud.split_requested.connect(world.player_controller.split_active_swarm)
-	hud.merge_requested.connect(world.player_controller.merge_nearby_swarms)
-	hud.next_swarm_requested.connect(world.player_controller.select_next_swarm)
+	hud.split_requested.connect(world.swarm_commands.split_active_swarm)
+	hud.merge_requested.connect(world.swarm_commands.merge_nearby_swarms)
+	hud.next_swarm_requested.connect(world.swarm_commands.select_next_swarm)
 	hud.ability_pressed.connect(world.player_controller.select_ability)
 	hud.item_pressed.connect(world.player_controller.use_item)
 	_load_level(GameState.current())

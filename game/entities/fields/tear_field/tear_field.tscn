@@ -4,6 +4,7 @@
 
 [node name="TearField" unique_id=662170903 instance=ExtResource("1_ret0x")]
 max_radius = 512.0
+radius = 512.0
 strength = 1500.0
 orbit_ratio = 0.0
 swirl = 0.0

@@ -14,9 +14,8 @@ var _required_reached := false
 
 
 func _ready() -> void:
-	Events.boids_rescued.connect(_on_boids_rescued)
 	Events.item_used.connect(_on_item_used)
-	boid_world.boid_died.connect(_on_boid_died)
+	boid_world.boids_rescued.connect(_on_boids_rescued)
 	set_process(false)
 
 
@@ -29,7 +28,7 @@ func start(info: LevelInfo) -> void:
 	_result.required = ceili(_result.total * info.required_rescue_ratio)
 	_required_reached = false
 	set_process(true)
-	Events.round_progress.emit(_result)
+	Events.round_progressed.emit(_result)
 
 
 ## Ends the round early: success if the minimum goal has been reached.
@@ -40,6 +39,9 @@ func finish_round() -> void:
 
 func _process(delta: float) -> void:
 	_result.duration += delta
+	# Rescued and killed boids leave boid_count() at once, so one check per frame sees them all.
+	if boid_world.boid_count() != _result.remaining:
+		_check()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -52,7 +54,6 @@ func _on_boids_rescued(count: int) -> void:
 	if _result.finished:
 		return
 	_result.rescued += count
-	_check()
 
 
 func _on_item_used(item_id: StringName) -> void:
@@ -63,22 +64,17 @@ func _on_item_used(item_id: StringName) -> void:
 		return
 	_result.item_usage[item_id] = _result.uses_of(item_id) + 1
 
-
-func _on_boid_died(_boid: Boid) -> void:
-	_check()
-
-
 func _check() -> void:
 	if _result.finished:
 		return
 	_result.remaining = boid_world.boid_count()
-	Events.round_progress.emit(_result)
+	Events.round_progressed.emit(_result)
 	if _result.remaining == 0:
 		_finish(_result.rescued >= _result.required)
 	elif _result.rescued >= _result.required:
 		if not _required_reached:
 			_required_reached = true
-			Events.message.emit("Mindestziel erreicht! Rette noch mehr oder beende die Runde (Enter).")
+			Events.message_posted.emit("Mindestziel erreicht! Rette noch mehr oder beende die Runde (Enter).")
 	elif _result.rescued + _result.remaining < _result.required:
 		_finish(false)
 
@@ -89,7 +85,7 @@ func _finish(success: bool) -> void:
 	set_process(false)
 	if print_result:
 		print(_result)
-	Events.round_progress.emit(_result)
+	Events.round_progressed.emit(_result)
 	if success:
 		Events.level_won.emit(_result)
 	else:

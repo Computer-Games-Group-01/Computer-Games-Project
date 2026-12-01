@@ -4,6 +4,5 @@
 [ext_resource type="Script" uid="uid://cnho7w5m3077f" path="res://systems/boids/boid.gd" id="1_boid"]
 
 [node name="Boid" type="Sprite2D" unique_id=1845182533]
-texture_filter = 1
 texture = ExtResource("1_aet3g")
 script = ExtResource("1_boid")

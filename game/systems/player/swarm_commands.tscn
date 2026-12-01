@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bc5jvbd5fo47i"]
+
+[ext_resource type="Script" uid="uid://cp1kf1xafptku" path="res://systems/player/swarm_commands.gd" id="1_n6eyg"]
+[ext_resource type="PackedScene" uid="uid://dca471yrtlx6b" path="res://entities/fields/tear_field/tear_field.tscn" id="2_6v2t6"]
+
+[node name="SwarmCommands" type="Node" unique_id=528173534]
+script = ExtResource("1_n6eyg")
+tear_scene = ExtResource("2_6v2t6")

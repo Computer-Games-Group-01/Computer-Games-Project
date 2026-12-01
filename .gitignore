@@ -4,6 +4,8 @@
 /game/android/
 # Temporary files Godot writes while saving
 *.tmp
+# Binary translations Godot generates from CSV files
+*.translation
 # Only relevant if we switch to the .NET variant (see README 1.4)
 .mono/
 mono_crash.*.json

@@ -2,20 +2,25 @@ class_name BlackHole
 extends GravityField
 ## Black hole: pulls hard (the closer, the stronger) and swallows every boid that reaches the core.
 ##
-## Shows how little a new field type needs: only [method _compute_force] and [method _draw]
-## are overridden. Fade-in, lifetime and decay come from [GravityField].
+## Shows how little a new field type needs: [method _compute_force] and [method _draw] are
+## overridden, [method _process] only adds the core. Fade-in, lifetime and decay come from
+## [GravityField].
 
-## Radius (px) of the core. Boids that reach it die.
-@export var core_radius: float = 30.0
+## Radius of the core. Boids that reach it die.
+@export_range(1.0, 500.0, 1.0, "or_greater", "suffix:px") var core_radius: float = 30.0
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	# Swallowing happens here, not in _compute_force(): force queries stay free of side effects.
+	if boids != null and _presence > 0.0:
+		boids.kill(boids.query_circle(global_position, core_radius))
 
 
 func _compute_force(boid: Boid) -> Vector2:
 	var offset := global_position - boid.global_position
 	var dist := offset.length()
-	if dist >= radius:
-		return Vector2.ZERO
-	if dist <= core_radius:
-		boid.kill()
+	if dist >= radius or dist <= core_radius:
 		return Vector2.ZERO
 
 	var inward := offset / dist

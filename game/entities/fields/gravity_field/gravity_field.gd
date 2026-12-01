@@ -15,13 +15,14 @@ extends BoidZone
 
 ## Smallest and largest [member radius] (px). Every change of the radius is clamped to this range.
 ## Declared before [member radius] so they are set first when a scene is loaded.
-@export var min_radius: float = 60.0
-@export var max_radius: float = 1400.0
-## Size of the area of effect (px). Can be changed at runtime with the mouse and Q/E.
-@export var radius: float = 300.0:
+@export_range(1.0, 2000.0, 1.0, "or_greater", "suffix:px") var min_radius: float = 60.0
+@export_range(1.0, 2000.0, 1.0, "or_greater", "suffix:px") var max_radius: float = 1400.0
+## Size of the area of effect. Also the size a placed field starts with.
+## Can be changed at runtime with the mouse and Q/E.
+@export_range(1.0, 2000.0, 1.0, "or_greater", "suffix:px") var radius: float = 300.0:
 	set = set_radius
-## Maximum acceleration (px/s²) the field applies to boids.
-@export var strength: float = 900.0
+## Maximum acceleration the field applies to boids.
+@export_range(0.0, 5000.0, 10.0, "or_greater", "suffix:px/s²") var strength: float = 900.0
 ## Radius of the orbit ring as a share of [member radius] (0 = pull to the centre).
 @export_range(0.0, 0.9, 0.01) var orbit_ratio: float = 0.15
 ## 0 = attract only, 1 = mostly orbit.
@@ -44,11 +45,11 @@ extends BoidZone
 ## Seconds over which the strength fades out right before the field expires.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var fade_out_time: float = 0.3
 
-## Seconds since the field entered the scene.
-var _age: float = 0.0
-## Running time for animations in _draw().
+## Seconds since the field entered the scene. Drives fade-in and the animations in _draw().
 var _time: float = 0.0
-
+## presence() of this frame, set in _process(). Fields process before the BoidWorld,
+## so get_force_on() reads it without computing it again for every boid.
+var _presence: float = 0.0
 
 func _ready() -> void:
 	super()
@@ -70,18 +71,17 @@ func get_reach() -> float:
 
 
 func _process(delta: float) -> void:
-	_age += delta
 	_time += delta
+	_presence = presence()
 	queue_redraw()
 
 
 ## Acceleration (px/s²) this field applies to [param boid], including fade-in and decay.
 ## Do not override; override [method _compute_force] instead.
 func get_force_on(boid: Boid) -> Vector2:
-	var factor := presence()
-	if factor <= 0.0:
+	if _presence <= 0.0:
 		return Vector2.ZERO
-	return _compute_force(boid) * factor
+	return _compute_force(boid) * _presence
 
 
 ## How strongly the field is present right now, 0 to 1: fade-in,
@@ -101,7 +101,7 @@ func presence() -> float:
 func spawn_alpha() -> float:
 	if fade_in_time <= 0.0:
 		return 1.0
-	return clampf(_age / fade_in_time, 0.0, 1.0)
+	return clampf(_time / fade_in_time, 0.0, 1.0)
 
 
 ## Raw acceleration of this field type, before fade-in and decay. Override in subclasses.
@@ -112,8 +112,7 @@ func _compute_force(boid: Boid) -> Vector2:
 		return Vector2.ZERO
 
 	# Soft edge: full strength up to 75 % of the radius, then fade out.
-	var t := clampf((radius - dist) / (radius * 0.25), 0.0, 1.0)
-	var falloff := t * t * (3.0 - 2.0 * t)
+	var falloff := smoothstep(radius, radius * 0.75, dist)
 
 	var inward := offset / dist
 	# Clockwise on screen (y points down) = inward.orthogonal()

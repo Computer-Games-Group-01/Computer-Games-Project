@@ -10,16 +10,19 @@ extends Node2D
 ##
 ## Der BoidWorld bleibt bei Position (0,0) – Boid-Positionen sind Weltkoordinaten.
 
-signal swarm_created(swarm: Swarm)
-signal swarm_removed(swarm: Swarm)
-signal boid_died(boid: Boid)
+## Boids were rescued, e.g. by a RescueZone. They disappear at the start of the next frame.
+signal boids_rescued(count: int)
 ## Ein Schwarm ist von selbst in mehrere Teile zerfallen (original bleibt das größte Teil).
 signal swarm_fragmented(original: Swarm, new_swarms: Array[Swarm])
+
+## Global group (Project Settings > Globals > Groups) of everything that needs the simulation.
+## World calls setup(boid_world: BoidWorld) on its members after loading a level.
+const USERS_GROUP := &"uses_boids"
 
 @export var settings: FlockSettings
 @export var boid_scene: PackedScene
 @export var swarm_colors: Array[Color] = [
-	Color("913B65"), Color("8B2E49"), Color("BA3D4B"), Color("114038"), 
+	Color("913B65"), Color("8B2E49"), Color("BA3D4B"), Color("114038"),
 	Color("#337961"), Color("#48497B"), Color("D36E45")
 ]
 
@@ -112,7 +115,7 @@ func spawn_swarm(center: Vector2, count: int, spawn_radius: float, scene: Packed
 ##            Hälfte auf der -axis-Seite (= neuer Schwarm)]. Leer, wenn zu klein.
 func split_swarm(swarm: Swarm, axis: Vector2) -> Array[Swarm]:
 	var result: Array[Swarm] = []
-	if swarm.size() < 4:
+	if swarm.size() < settings.min_split_size:
 		return result
 	var center := swarm.centroid()
 	var sorted: Array[Boid] = swarm.boids.duplicate()
@@ -190,7 +193,7 @@ func position_of(index: int) -> Vector2:
 	return _all[index].position
 
 
-## Rescues boids: they disappear and count for the round via Events.boids_rescued.
+## Rescues boids: they disappear and count for the round via [signal boids_rescued].
 func rescue(indices: PackedInt32Array) -> void:
 	var count := 0
 	for i in indices:
@@ -198,7 +201,7 @@ func rescue(indices: PackedInt32Array) -> void:
 			_all[i].kill()
 			count += 1
 	if count > 0:
-		Events.boids_rescued.emit(count)
+		boids_rescued.emit(count)
 
 
 ## Kills boids without counting them as rescued.
@@ -219,9 +222,11 @@ func clear() -> void:
 	_n = 0
 	_frag_dirty = true
 
+## Living boids. Boids killed or rescued this frame no longer count,
+## even though they are removed only at the start of the next frame.
 func boid_count() -> int:
-	return _all.size()
-	
+	return _all.size() - _dead.size()
+
 ## Registers a zone. Called by BoidZone.setup(), do not call it directly.
 func add_zone(zone: BoidZone) -> void:
 	if not _zones.has(zone):
@@ -240,7 +245,6 @@ func _create_swarm(color: Color) -> Swarm:
 	_next_swarm_id += 1
 	swarms.append(swarm)
 	_frag_dirty = true
-	swarm_created.emit(swarm)
 	return swarm
 
 
@@ -249,7 +253,6 @@ func _remove_swarm(swarm: Swarm) -> void:
 	_frag_dirty = true
 	if active_swarm == swarm:
 		active_swarm = swarms[0] if not swarms.is_empty() else null
-	swarm_removed.emit(swarm)
 
 
 func _shift_hue(c: Color, amount: float) -> Color:
@@ -290,7 +293,6 @@ func _purge_dead() -> void:
 			swarm.boids.erase(boid)
 			if swarm.is_empty():
 				_remove_swarm(swarm)
-		boid_died.emit(boid)
 		boid.queue_free()
 	_dead.clear()
 

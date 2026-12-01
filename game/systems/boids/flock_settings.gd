@@ -42,6 +42,9 @@ extends Resource
 ## 1 = jeder Boid berechnet die Regeln in jedem Frame.
 ## 2 oder 3 = nur jeder 2./3. Boid pro Frame (reihum) – spart entsprechend Rechenzeit.
 @export_range(1, 6) var steering_stride: int = 1
+@export_group("Teilen")
+## Smallest swarm the player can split in two (Space). Smaller swarms stay together.
+@export_range(2, 100, 1) var min_split_size: int = 4
 
 @export_group("Automatisches Teilen")
 ## Zerfällt ein Schwarm (z. B. durch ein Hindernis oder zwei Felder) dauerhaft in mehrere

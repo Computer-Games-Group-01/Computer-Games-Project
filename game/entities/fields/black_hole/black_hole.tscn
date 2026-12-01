@@ -1,11 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dhiqi0c1ihwoe"]
 
+[ext_resource type="PackedScene" uid="uid://4igx7l8hxvb7" path="res://entities/fields/gravity_field/gravity_field.tscn" id="1_252qk"]
 [ext_resource type="Script" uid="uid://dllftow3c8ilu" path="res://entities/fields/black_hole/black_hole.gd" id="1_hole"]
 
-[node name="BlackHole" type="Node2D"]
+[node name="BlackHole" unique_id=504070055 instance=ExtResource("1_252qk")]
 script = ExtResource("1_hole")
-radius = 420.0
-strength = 900.0
+core_radius = 32.0
+max_radius = 512.0
 swirl = 0.6
-color = Color(0.75, 0.35, 1, 1)
-core_radius = 30.0
+color = Color(0.9999998, 0.4051957, 0.8816225, 1)
+
+[node name="DecayVisual" parent="." index="1" unique_id=742757771]
+pulse_enabled = true

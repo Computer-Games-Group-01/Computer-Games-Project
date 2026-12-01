@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://cyciwxik5r3ml" path="res://main/world.gd" id="1_mnuad"]
 [ext_resource type="PackedScene" uid="uid://wapnw3gtnulp" path="res://systems/boids/boid_world.tscn" id="2_40bfn"]
 [ext_resource type="PackedScene" uid="uid://c73viq0m35ooq" path="res://systems/player/player_controller.tscn" id="3_gqj08"]
+[ext_resource type="PackedScene" uid="uid://bc5jvbd5fo47i" path="res://systems/player/swarm_commands.tscn" id="4_40bfn"]
 [ext_resource type="PackedScene" uid="uid://d6lqkvhjmuk7" path="res://systems/camera/camera_rig.tscn" id="4_u80n0"]
 [ext_resource type="PackedScene" uid="uid://c26gl7orjxcro" path="res://main/round_rules.tscn" id="5_wjo4r"]
 
@@ -18,7 +19,12 @@ unique_name_in_owner = true
 [node name="BoidWorld" parent="." unique_id=1882724438 instance=ExtResource("2_40bfn")]
 unique_name_in_owner = true
 
-[node name="PlayerController" parent="." unique_id=2025256749 node_paths=PackedStringArray("boid_world", "camera", "fields_root") instance=ExtResource("3_gqj08")]
+[node name="PlayerController" parent="." unique_id=2025256749 node_paths=PackedStringArray("boid_world", "fields_root") instance=ExtResource("3_gqj08")]
+unique_name_in_owner = true
+boid_world = NodePath("../BoidWorld")
+fields_root = NodePath("../PlayerFields")
+
+[node name="SwarmCommands" parent="." unique_id=528173534 node_paths=PackedStringArray("boid_world", "camera", "fields_root") instance=ExtResource("4_40bfn")]
 unique_name_in_owner = true
 boid_world = NodePath("../BoidWorld")
 camera = NodePath("../CameraRig")

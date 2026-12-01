@@ -5,9 +5,12 @@ extends Control
 signal split_requested
 signal merge_requested
 signal next_swarm_requested
+## The player clicked ability slot [param index].
+signal ability_pressed(index: int)
+## The player clicked item slot [param index].
+signal item_pressed(index: int)
 
 @onready var _info: Label = %InfoLabel
-@onready var _field: Label = %FieldLabel
 @onready var _message: Label = %MessageLabel
 
 var _flash_tween: Tween
@@ -18,20 +21,17 @@ var _result := RoundResult.new()
 
 
 func _ready() -> void:
-	%SplitButton.pressed.connect(func() -> void: split_requested.emit())
-	%MergeButton.pressed.connect(func() -> void: merge_requested.emit())
-	%NextButton.pressed.connect(func() -> void: next_swarm_requested.emit())
+	(%SplitButton as BaseButton).pressed.connect(split_requested.emit)
+	(%MergeButton as BaseButton).pressed.connect(merge_requested.emit)
+	(%NextButton as BaseButton).pressed.connect(next_swarm_requested.emit)
+	(%AbilityBar as SlotBar).slot_pressed.connect(ability_pressed.emit)
+	(%ItemBar as SlotBar).slot_pressed.connect(item_pressed.emit)
 	_message.modulate.a = 0.0
 	Events.swarm_stats_changed.connect(_on_swarm_stats_changed)
-	Events.round_progress.connect(_on_round_progress)
-	Events.field_type_changed.connect(set_field_type)
-	Events.message.connect(flash)
+	Events.round_progressed.connect(_on_round_progress)
+	Events.message_posted.connect(flash)
 	Events.level_won.connect(_on_level_won)
 	Events.level_lost.connect(_on_level_lost)
-
-
-func set_field_type(type_name: String) -> void:
-	_field.text = "Feldtyp: %s  [F]" % type_name
 
 
 ## Short message that fades out by itself.

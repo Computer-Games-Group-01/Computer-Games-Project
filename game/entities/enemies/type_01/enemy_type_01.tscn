@@ -14,17 +14,20 @@ fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
 [node name="EnemyType01" type="Node2D" unique_id=1437521892]
+z_index = 4
 script = ExtResource("1_cdjmh")
+kill_radius = 16.0
+scare_radius = 250.0
 
 [node name="Visual" type="Node2D" parent="." unique_id=221705334]
 
 [node name="Sprite" type="Sprite2D" parent="Visual" unique_id=1886342862]
-scale = Vector2(3, 3)
 texture = ExtResource("2_nm1j3")
 flip_h = true
 
 [node name="LureLight" type="PointLight2D" parent="Visual" unique_id=1468541341]
-position = Vector2(35, -24)
+position = Vector2(12, -8.000011)
+scale = Vector2(0.421875, 0.3671875)
 color = Color(1, 1, 0.101960786, 1)
 texture = SubResource("GradientTexture2D_ewmgv")
 texture_scale = 2.0

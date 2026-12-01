@@ -34,10 +34,12 @@ var swarm: Swarm = null
 var max_speed: float = 210.0
 var min_speed: float = 80.0
 var alive: bool = true
-## true = frozen in place (net etc.). BoidWorld skips movement for stunned boids.
-var stunned: bool = false
-## World position where the boid got stuck. BoidWorld pins it there.
-var stuck_position: Vector2 = Vector2.ZERO
+
+var trapped: bool = false
+var trap_zone: BoidZone = null
+var trap_inside_position: Vector2 = Vector2.ZERO
+var trap_drag: float = 2.0
+var trap_stop_speed: float = 6.0
 
 ## true = nur "drehen, keine Animation": der BoidWorld setzt dann direkt die Rotation
 ## (schneller Pfad, spart pro Boid und Frame einen GDScript-Aufruf).
@@ -61,6 +63,15 @@ func apply_swarm_color(color: Color) -> void:
 func reset_visual() -> void:
 	_heading = velocity.angle()
 	update_visual(0.0, 1.0)
+	
+func trap(zone: BoidZone, drag: float, stop_speed: float) -> void:
+	if trapped or not alive:
+		return
+	trapped = true
+	trap_zone = zone
+	trap_drag = drag
+	trap_stop_speed = stop_speed
+	trap_inside_position = position
 
 
 ## Pro Frame vom BoidWorld aufgerufen. turn_t = Glättung der Drehung (0..1).
@@ -113,19 +124,12 @@ func kill() -> void:
 	alive = false
 	died.emit(self)
 	
-## Freezes the boid where it is, until release() is called.
-func stun() -> void:
-	if stunned or not alive:
-		return
-	stunned = true
-	velocity = Vector2.ZERO
-	stuck_position = position
 
 
 ## Frees a stunned boid, e.g. when the net is cut.
 func release() -> void:
-	if not stunned:
+	if not trapped:
 		return
-	stunned = false
-	self_modulate = Color.WHITE
+	trapped = false       
+	trap_zone = null 
 	velocity = Vector2.from_angle(randf() * TAU) * min_speed

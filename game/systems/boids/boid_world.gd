@@ -36,6 +36,7 @@ var _dead: Array[Boid] = []
 var _zones: Array[BoidZone] = []
 var _next_swarm_id: int = 1
 var _frame: int = 0
+var _trapped := PackedByteArray()
 
 # --- Simulationsdaten als Packed-Arrays (viel schneller als Node-Eigenschaften) ---
 var _n: int = 0
@@ -303,6 +304,7 @@ func _build_arrays() -> void:
 	_acc.resize(_n)
 	_boid_cell.resize(_n)
 	_cell_items.resize(_n)
+	_trapped.resize(_n)
 
 	var cell := settings.perception_radius
 	_inv_cell = 1.0 / cell
@@ -331,8 +333,12 @@ func _build_arrays() -> void:
 		_pos[i] = p
 		_vel[i] = b.velocity
 		_sid[i] = slot
-		center_sum[slot] += p
-		center_cnt[slot] += 1
+		if b.trapped:
+			_trapped[i] = 1
+		else:
+			_trapped[i] = 0
+			center_sum[slot] += p
+			center_cnt[slot] += 1
 		var cx := clampi(floori((p.x - _origin.x) * _inv_cell), 0, _cols - 1)
 		var cy := clampi(floori((p.y - _origin.y) * _inv_cell), 0, _rows - 1)
 		var c := cy * _cols + cx
@@ -390,10 +396,14 @@ func _flock_rules(i: int) -> Vector2:
 	var sid := _sid
 	var items := _cell_items
 	var starts := _cell_start
+	var trapped := _trapped
+	if trapped[i] == 1:
+		return Vector2.ZERO
 	var p: Vector2 = pos[i]
 	var my_sid: int = sid[i]
 	var cell: int = _boid_cell[i]
 	var cx: int = cell % _cols
+
 	@warning_ignore("integer_division")
 	var cy: int = (cell - cx) / _cols
 	var x0 := maxi(cx - 1, 0)
@@ -408,12 +418,13 @@ func _flock_rules(i: int) -> Vector2:
 	var perc2 := _perc2
 	var sep2 := _sep2
 	var inv_sep := _inv_sep
+	
 
 	for ny in range(y0, y1 + 1):
 		var row := ny * _cols
 		for k in range(starts[row + x0], starts[row + x1 + 1]):
 			var j: int = items[k]
-			if j == i:
+			if j == i or trapped[j] == 1:
 				continue
 			var off: Vector2 = pos[j] - p
 			var d2 := off.length_squared()
@@ -479,13 +490,22 @@ func _apply_forces_and_move(delta: float) -> void:
 			if infs[k].affects(boid):
 				external += infs[k].get_force_on(boid)
 
-		# Stunned (e.g. caught in a net): stay exactly where stuck, skip all movement.
-		# Checked after the zone loop so a boid freezes in the same frame the net touches it.
-		if boid.stunned:
-			boid.position = boid.stuck_position
-			boid.velocity = Vector2.ZERO
+		if boid.trapped:
+			var tv := boid.velocity * exp(-boid.trap_drag * delta)
+			if tv.length() < boid.trap_stop_speed:
+				tv = Vector2.ZERO
+			boid.velocity = tv
 			boid.acceleration = Vector2.ZERO
-			continue
+			if tv != Vector2.ZERO:
+				boid.position = pos + tv * delta
+				for k in solids:
+					if boid.position.distance_squared_to(ipos[k]) <= ireach2[k]:
+						infs[k].constrain(boid)
+					if boid.simple_visual:
+						boid.rotation = lerp_angle(boid.rotation, boid.velocity.angle(), turn_t)
+					else:
+						boid.update_visual(delta, turn_t)
+				continue
 
 		boid.acceleration = boid.flock_accel + _boundary_force(pos) \
 				+ external.limit_length(s.max_external_force)

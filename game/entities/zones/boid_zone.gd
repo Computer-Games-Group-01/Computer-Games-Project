@@ -7,8 +7,6 @@ extends Node2D
 ## get_force_on() every frame for boids within reach, and constrain() as well
 ## for solid zones. Subclasses override get_force_on() and get_reach().
 
-## Affect only this swarm (null = all swarms).
-var target_swarm: Swarm = null
 ## Switches the zone on and off, e.g. from switches in puzzles.
 var enabled: bool = true
 ## true = the BoidWorld calls constrain() after every move (hard collision).
@@ -47,10 +45,6 @@ func constrain(_boid: Boid) -> void:
 ## Maximale Entfernung, in der dieser BoidZone wirkt (schnelle Vorab-Prüfung).
 func get_reach() -> float:
 	return 0.0
-
-
-func affects(boid: Boid) -> bool:
-	return enabled and (target_swarm == null or boid.swarm == target_swarm)
 
 
 ## Welteinheiten pro Bildschirm-Pixel (für zoom-unabhängige Linienbreiten).

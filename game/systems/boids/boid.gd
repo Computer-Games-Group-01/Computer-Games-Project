@@ -30,7 +30,8 @@ var velocity: Vector2 = Vector2.ZERO
 var acceleration: Vector2 = Vector2.ZERO
 ## Anteil aus den Schwarm-Regeln (bleibt bei steering_stride > 1 zwischen den Updates erhalten).
 var flock_accel: Vector2 = Vector2.ZERO
-var swarm: Swarm = null
+## Id of the group this boid belongs to. Set by BoidWorld, 0 = none yet.
+var group: int = 0
 var max_speed: float = 210.0
 var min_speed: float = 80.0
 var alive: bool = true
@@ -54,7 +55,7 @@ func _ready() -> void:
 			or (facing_mode == FacingMode.ROTATE and (animation_fps <= 0.0 or vframes <= 1))
 
 
-## Schwarmfarbe anwenden (wird von Swarm.add() aufgerufen).
+## Schwarmfarbe anwenden (wird vom BoidWorld aufgerufen).
 func apply_swarm_color(color: Color) -> void:
 	modulate = Color.WHITE.lerp(color, swarm_tint_strength)
 

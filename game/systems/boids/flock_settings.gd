@@ -27,10 +27,6 @@ extends Resource
 @export var cohesion_weight: float = 0.35
 ## Wie stark Alignment reagiert (1/s).
 @export var steer_gain: float = 3.0
-## Schwache Bindung an den eigenen Schwarm: Boids, die weiter als `swarm_bond_radius`
-## vom Schwarm-Schwerpunkt entfernt sind, werden zurückgezogen (Felder überstimmen das leicht).
-@export var swarm_bond_weight: float = 0.4
-@export var swarm_bond_radius: float = 220.0
 
 @export_group("Weltgrenzen")
 @export var boundary_margin: float = 300.0
@@ -46,15 +42,11 @@ extends Resource
 ## Smallest swarm the player can split in two (Space). Smaller swarms stay together.
 @export_range(2, 100, 1) var min_split_size: int = 4
 
-@export_group("Automatisches Teilen")
-## Zerfällt ein Schwarm (z. B. durch ein Hindernis oder zwei Felder) dauerhaft in mehrere
-## größere Teile, wird jedes Teil ein eigener Schwarm.
-@export var auto_split: bool = true
-## Boids des gleichen Schwarms gelten als verbunden, wenn sie näher als dies beieinander sind
-## (wird auf perception_radius begrenzt).
-@export var fragment_link_radius: float = 80.0
-## Teile mit weniger Boids zählen nicht als eigener Schwarm, sie schließen sich dem nächsten Teil an.
-@export var fragment_min_size: int = 8
-## So lange (Sekunden) müssen die Teile getrennt bleiben, bevor geteilt wird
-## (kurzes Auseinanderfließen an einem Hindernis zählt nicht).
-@export var fragment_delay: float = 1.2
+@export_group("Gruppen")
+## Boids closer than this belong to the same group. Capped at perception_radius.
+@export_range(1.0, 500.0, 1.0, "or_greater", "suffix:px") var group_link_radius: float = 80.0
+## Smallest group the player can select with Tab and that keeps its own ring and HUD entry.
+## 1 = every boid counts, also a single bait.
+@export_range(1, 100, 1, "or_greater") var selectable_min_size: int = 8
+## How often the groups are recomputed. Lower = splits and merges show up sooner, costs more.
+@export_range(0.05, 2.0, 0.05, "suffix:s") var group_update_interval: float = 0.2

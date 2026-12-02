@@ -38,7 +38,7 @@ func get_reach() -> float:
 
 
 func get_force_on(boid: Boid) -> Vector2:
-	var p := boid.global_position
+	var p := boid.position
 	var d := surface_distance(p)
 	if d >= margin:
 		return Vector2.ZERO
@@ -52,12 +52,12 @@ func get_force_on(boid: Boid) -> Vector2:
 
 
 func constrain(boid: Boid) -> void:
-	var p := boid.global_position
+	var p := boid.position
 	var d := surface_distance(p)
 	if d >= 0.0:
 		return
 	var n := surface_normal(p)
-	boid.global_position = p + n * (-d + 1.0)
+	boid.position = p + n * (-d + 1.0)
 	var into := boid.velocity.dot(n)
 	if into < 0.0:
 		boid.velocity -= n * into

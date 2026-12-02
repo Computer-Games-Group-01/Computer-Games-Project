@@ -1,0 +1,38 @@
+class_name BoidType
+extends Resource
+## What a boid is: look and movement shared by every boid of this kind, e.g. fish.tres.
+## A new kind of boid is a new .tres file, no new script.
+##
+## Sprite sheet: the picture faces right. Columns (hframes) are facing directions, clockwise
+## from east (DIRECTIONAL only). Rows (vframes) are animation frames, played when
+## animation_fps > 0.
+
+enum FacingMode {
+	ROTATE,       ## turns smoothly in the swimming direction
+	FLIP,         ## no rotation, only mirrored left/right (side view)
+	DIRECTIONAL,  ## shows the column of the sprite sheet that matches the swimming direction
+}
+
+## Unique id, e.g. for statistics. Do not change it once levels rely on it.
+@export var id: StringName = &"fish"
+
+@export_group("Look")
+## Sprite sheet of this kind of boid.
+@export var texture: Texture2D
+## Columns of the sprite sheet (facing directions, DIRECTIONAL only).
+@export_range(1, 16) var hframes: int = 1
+## Rows of the sprite sheet (animation frames).
+@export_range(1, 16) var vframes: int = 1
+@export var facing_mode: FacingMode = FacingMode.ROTATE
+## Animation frames per second (needs vframes > 1). 0 = no animation.
+@export_range(0.0, 30.0, 0.5, "suffix:fps") var animation_fps: float = 0.0
+## Drawing scale of one sprite-sheet frame.
+@export_range(0.1, 10.0, 0.05, "suffix:×") var size: float = 1.0
+## How strongly the group colour tints the picture. 1 = fully, 0 = original colours.
+@export_range(0.0, 1.0, 0.05) var group_tint: float = 1.0
+
+@export_group("Movement")
+## Multiplies FlockSettings.min_speed and max_speed.
+@export_range(0.1, 5.0, 0.05, "suffix:×") var speed_scale: float = 1.0
+## Random spread of the top speed, rolled once per boid at spawn: 0.1 = ±10 %.
+@export_range(0.0, 0.5, 0.01) var speed_jitter: float = 0.1

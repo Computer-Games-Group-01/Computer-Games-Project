@@ -20,7 +20,8 @@ signal boids_rescued(count: int)
 const USERS_GROUP := &"uses_boids"
 
 @export var settings: FlockSettings
-@export var boid_scene: PackedScene
+## Kind of boid for spawn points that set none.
+@export var default_type: BoidType
 ## Colour per group id, repeated when there are more groups than colours.
 @export var swarm_colors: Array[Color] = [
 	Color("913B65"), Color("8B2E49"), Color("BA3D4B"), Color("114038"),
@@ -64,6 +65,7 @@ var _coh_gain: float = 0.0
 var _max_force: float = 0.0
 var _stride: int = 1
 
+@onready var _renderer: BoidRenderer = %Renderer
 
 func _ready() -> void:
 	transform = Transform2D.IDENTITY
@@ -75,23 +77,27 @@ func _ready() -> void:
 # Boids erzeugen, Gruppen abfragen
 # --------------------------------------------------------------------------
 
-## Spawns [param count] boids as one new group. `scene` optional: andere Boid-Szene.
-func spawn_swarm(center: Vector2, count: int, spawn_radius: float, scene: PackedScene = null) -> void:
+## Spawns [param count] boids of [param type] as one new group.
+## type null = [member default_type].
+func spawn(center: Vector2, count: int, spawn_radius: float, type: BoidType = null) -> void:
+	if type == null:
+		type = default_type
 	var group := _groups.new_group(count)
-	var color := group_color(group)
+	var tint := _tint(type, group)
 	var heading := randf() * TAU
 	for i in count:
-		var boid: Boid = (scene if scene != null else boid_scene).instantiate()
-		add_child(boid)
+		var boid := Boid.new()
+		boid.type = type
 		boid.position = center + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spawn_radius
-		boid.max_speed = settings.max_speed * randf_range(0.9, 1.1)
-		boid.min_speed = settings.min_speed
+		boid.max_speed = settings.max_speed * type.speed_scale \
+				* randf_range(1.0 - type.speed_jitter, 1.0 + type.speed_jitter)
+		boid.min_speed = settings.min_speed * type.speed_scale
 		boid.velocity = Vector2.from_angle(heading + randf_range(-0.6, 0.6)) \
 				* randf_range(boid.min_speed, boid.max_speed)
-		boid.reset_visual()
+		boid.heading = boid.velocity.angle()
 		boid.died.connect(_on_boid_died)
 		boid.group = group
-		boid.apply_swarm_color(color)
+		boid.tint = tint
 		_all.append(boid)
 	if selected_group == 0:
 		selected_group = group
@@ -159,6 +165,11 @@ func group_color(group: int) -> Color:
 	return swarm_colors[(group - 1) % swarm_colors.size()]
 
 
+## Colour a boid of [param type] in [param group] is drawn with.
+func _tint(type: BoidType, group: int) -> Color:
+	return Color.WHITE.lerp(group_color(group), type.group_tint)
+
+
 ## Indices of all living boids inside the circle.
 ## Valid only until the BoidWorld's next frame, so do not store them.
 func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
@@ -200,8 +211,6 @@ func kill(indices: PackedInt32Array) -> void:
 
 ## Removes all boids and groups, e.g. when the level changes.
 func clear() -> void:
-	for boid in _all:
-		boid.queue_free()
 	_all.clear()
 	_dead.clear()
 	_groups = BoidGroups.new()
@@ -246,6 +255,7 @@ func _process(delta: float) -> void:
 	_compute_flock_rules()
 	_update_groups(delta)
 	_apply_forces_and_move(delta)
+	_renderer.draw_boids(_all)
 	queue_redraw()
 
 
@@ -254,7 +264,6 @@ func _purge_dead() -> void:
 		return
 	for boid in _dead:
 		_all.erase(boid)
-		boid.queue_free()
 	_dead.clear()
 
 
@@ -374,7 +383,7 @@ func _update_groups(delta: float) -> void:
 		if labels[i] != _gid[i]:
 			_gid[i] = labels[i]
 			_all[i].group = labels[i]
-			_all[i].apply_swarm_color(group_color(labels[i]))
+			_all[i].tint = _tint(_all[i].type, labels[i])
 	if group_size(selected_group) < settings.selectable_min_size:
 		selected_group = _largest_group()
 
@@ -434,10 +443,8 @@ func _apply_forces_and_move(delta: float) -> void:
 				for k in solids:
 					if boid.position.distance_squared_to(ipos[k]) <= ireach2[k]:
 						infs[k].constrain(boid)
-					if boid.simple_visual:
-						boid.rotation = lerp_angle(boid.rotation, boid.velocity.angle(), turn_t)
-					else:
-						boid.update_visual(delta, turn_t)
+					boid.heading = lerp_angle(boid.heading, boid.velocity.angle(), turn_t)
+					boid.anim_time += delta
 				continue
 
 		boid.acceleration = boid.flock_accel + _boundary_force(pos) \
@@ -466,10 +473,8 @@ func _apply_forces_and_move(delta: float) -> void:
 			if boid.position.distance_squared_to(ipos[k]) <= ireach2[k]:
 				infs[k].constrain(boid)
 
-		if boid.simple_visual:
-			boid.rotation = lerp_angle(boid.rotation, boid.velocity.angle(), turn_t)
-		else:
-			boid.update_visual(delta, turn_t)
+		boid.heading = lerp_angle(boid.heading, boid.velocity.angle(), turn_t)
+		boid.anim_time += delta
 
 
 func _boundary_force(pos: Vector2) -> Vector2:

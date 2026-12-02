@@ -18,7 +18,7 @@ func _process(delta: float) -> void:
 
 
 func _compute_force(boid: Boid) -> Vector2:
-	var offset := global_position - boid.global_position
+	var offset := global_position - boid.position
 	var dist := offset.length()
 	if dist >= radius or dist <= core_radius:
 		return Vector2.ZERO

@@ -68,7 +68,7 @@ func get_reach() -> float:
 
 func get_force_on(boid: Boid) -> Vector2:
 	if _box_mask != null and not boid.trapped \
-			and _in_mask(_box_mask, _box_size, boid.global_position):
+			and _in_mask(_box_mask, _box_size, boid.position):
 		boid.trap(self, trap_drag, trap_stop_speed)
 	return Vector2.ZERO
 
@@ -77,7 +77,7 @@ func get_force_on(boid: Boid) -> Vector2:
 func constrain(boid: Boid) -> void:
 	if _box_mask == null or boid.trap_zone != self:
 		return
-	var p := boid.global_position
+	var p := boid.position
 	if _in_mask(_box_mask, _box_size, p):
 		boid.trap_inside_position = p
 		return
@@ -89,16 +89,16 @@ func constrain(boid: Boid) -> void:
 	var try_x := Vector2(p.x, last.y)
 	var try_y := Vector2(last.x, p.y)
 	if _in_mask(_box_mask, _box_size, try_x):
-		boid.global_position = try_x
+		boid.position = try_x
 		v.y = -v.y * wall_bounce
 	elif _in_mask(_box_mask, _box_size, try_y):
-		boid.global_position = try_y
+		boid.position = try_y
 		v.x = -v.x * wall_bounce
 	else:
-		boid.global_position = last
+		boid.position = last
 		v = -v * wall_bounce
 	boid.velocity = v
-	boid.trap_inside_position = boid.global_position
+	boid.trap_inside_position = boid.position
 
 
 ## true, if a drawn pixel of `mask` lies at this world point. The mask is stretched over

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="BoidType" format=3 uid="uid://b4y5s7406hodr"]
+
+[ext_resource type="Script" uid="uid://dq3qcw87mqc4n" path="res://systems/boids/boid_type.gd" id="1_ife0k"]
+[ext_resource type="Texture2D" uid="uid://cl6t6apa6n8gq" path="res://assets/boids/boid(white).png" id="2_qab6j"]
+
+[resource]
+script = ExtResource("1_ife0k")
+texture = ExtResource("2_qab6j")
+metadata/_custom_type_script = "uid://dq3qcw87mqc4n"

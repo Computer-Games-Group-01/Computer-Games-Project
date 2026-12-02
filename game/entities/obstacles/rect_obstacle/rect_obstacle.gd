@@ -1,7 +1,7 @@
 @tool
 class_name RectObstacle
 extends Obstacle
-## Rechteck, beliebig drehbar (Rotation der Node im Editor). Gut für Wände.
+## Rectangle, arbitrarily rotatable (node rotation in the editor). Good for walls.
 
 @export var size: Vector2 = Vector2(400.0, 60.0):
 	set(value):
@@ -19,10 +19,10 @@ func surface_normal(world_point: Vector2) -> Vector2:
 	var q := l.abs() - size * 0.5
 	var n_local: Vector2
 	if q.x > 0.0 or q.y > 0.0:
-		# außerhalb: vom nächsten Punkt des Rechtecks weg
+		# outside: away from the nearest point on the rectangle
 		n_local = Vector2(maxf(q.x, 0.0) * signf(l.x), maxf(q.y, 0.0) * signf(l.y)).normalized()
 	elif q.x > q.y:
-		n_local = Vector2(1.0 if l.x >= 0.0 else -1.0, 0.0)   # innen: zur nächsten Kante
+		n_local = Vector2(1.0 if l.x >= 0.0 else -1.0, 0.0)   # inside: toward the nearest edge
 	else:
 		n_local = Vector2(0.0, 1.0 if l.y >= 0.0 else -1.0)
 	return global_transform.basis_xform(n_local).normalized()

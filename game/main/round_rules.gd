@@ -74,7 +74,7 @@ func _check() -> void:
 	elif _result.rescued >= _result.required:
 		if not _required_reached:
 			_required_reached = true
-			Events.message_posted.emit("Mindestziel erreicht! Rette noch mehr oder beende die Runde (Enter).")
+			Events.message_posted.emit("Minimum count reached! Save more or end the round (Enter).")
 	elif _result.rescued + _result.remaining < _result.required:
 		_finish(false)
 

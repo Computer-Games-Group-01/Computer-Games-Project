@@ -1,34 +1,34 @@
 class_name Boid
 extends Sprite2D
-## Ein einzelner Boid: Zustand + Darstellung. Er IST der Sprite – die Grafik wird einfach
-## im Inspector (oder durch Austausch der PNG-Datei) getauscht, am Code ändert sich nichts.
-## Die Steuerung berechnet der BoidWorld.
+## A single boid: state + visual representation. It IS the sprite – the graphic is simply
+## swapped in the Inspector (or by replacing the PNG file), with no code changes needed.
+## Steering is calculated by BoidWorld.
 ##
-## Sprite-Konventionen (siehe art/boids/README.md):
-##   * Grafik blickt nach RECHTS.
-##   * Spalten (Hframes) = Blickrichtungen, im Uhrzeigersinn ab Osten (nur Modus DIRECTIONAL).
-##   * Zeilen (Vframes) = Animations-Frames (laufen, wenn animation_fps > 0).
+## Sprite conventions (see art/boids/README.md):
+##   * Graphic faces RIGHT.
+##   * Columns (Hframes) = facing directions, clockwise starting from East (DIRECTIONAL mode only).
+##   * Rows (Vframes) = animation frames (play when animation_fps > 0).
 
 signal died(boid: Boid)
 
 enum FacingMode {
-	ROTATE,       ## Sprite dreht sich stufenlos in Flugrichtung (Standard)
-	FLIP,         ## keine Drehung, nur nach links/rechts spiegeln (Seitenansicht)
-	DIRECTIONAL,  ## je nach Flugrichtung die passende Spalte des Sprite-Sheets zeigen
+	ROTATE,       ## Sprite rotates continuously toward flight direction (default)
+	FLIP,         ## No rotation, only flip left/right (side view)
+	DIRECTIONAL,  ## Show the matching sprite-sheet column for the flight direction
 }
 
 @export var facing_mode: FacingMode = FacingMode.ROTATE
-## Wie stark die Schwarmfarbe die Grafik einfärbt: 1 = voll, 0 = Originalfarben der Grafik.
+## How strongly the swarm color tints the graphic: 1 = full, 0 = original graphic colors.
 @export_range(0.0, 1.0, 0.05) var swarm_tint_strength: float = 1.0
-## Animations-Frames pro Sekunde (braucht Vframes > 1). 0 = keine Animation.
+## Animation frames per second (requires Vframes > 1). 0 = no animation.
 @export var animation_fps: float = 0.0
-## Nur für den Vektor-Notbehelf, wenn keine Textur gesetzt ist.
+## Only used for the vector fallback when no texture is set.
 @export var fallback_size: float = 13.0
 
 var velocity: Vector2 = Vector2.ZERO
-## Gesamtbeschleunigung des letzten Frames (nur zur Info/Debug).
+## Total acceleration from the last frame (for info/debug only).
 var acceleration: Vector2 = Vector2.ZERO
-## Anteil aus den Schwarm-Regeln (bleibt bei steering_stride > 1 zwischen den Updates erhalten).
+## Contribution from the swarm rules (retained between updates when steering_stride > 1).
 var flock_accel: Vector2 = Vector2.ZERO
 var swarm: Swarm = null
 var max_speed: float = 210.0
@@ -41,12 +41,12 @@ var trap_inside_position: Vector2 = Vector2.ZERO
 var trap_drag: float = 2.0
 var trap_stop_speed: float = 6.0
 
-## true = nur "drehen, keine Animation": der BoidWorld setzt dann direkt die Rotation
-## (schneller Pfad, spart pro Boid und Frame einen GDScript-Aufruf).
+## true = only "rotate, no animation": BoidWorld then sets rotation directly
+## (fast path, saves one GDScript call per boid per frame).
 var simple_visual: bool = true
 
 var _heading: float = 0.0
-var _anim_time: float = randf() * 10.0  # zufälliger Start, damit nicht alle im Gleichtakt flattern
+var _anim_time: float = randf() * 10.0  # random start offset so they don't all flap in lockstep
 
 
 func _ready() -> void:
@@ -54,12 +54,12 @@ func _ready() -> void:
 			or (facing_mode == FacingMode.ROTATE and (animation_fps <= 0.0 or vframes <= 1))
 
 
-## Schwarmfarbe anwenden (wird von Swarm.add() aufgerufen).
+## Apply swarm color (called by Swarm.add()).
 func apply_swarm_color(color: Color) -> void:
 	modulate = Color.WHITE.lerp(color, swarm_tint_strength)
 
 
-## Darstellung sofort auf die aktuelle Flugrichtung setzen (z. B. beim Spawnen).
+## Immediately set visual representation to current flight direction (e.g. when spawning).
 func reset_visual() -> void:
 	_heading = velocity.angle()
 	update_visual(0.0, 1.0)
@@ -74,11 +74,11 @@ func trap(zone: BoidZone, drag: float, stop_speed: float) -> void:
 	trap_inside_position = position
 
 
-## Pro Frame vom BoidWorld aufgerufen. turn_t = Glättung der Drehung (0..1).
+## Called per frame by BoidWorld. turn_t = rotation smoothing factor (0..1).
 func update_visual(delta: float, turn_t: float) -> void:
 	_heading = lerp_angle(_heading, velocity.angle(), turn_t)
 
-	if texture == null:  # Notbehelf: Vektorpfeil, dreht sich immer
+	if texture == null:  # fallback: vector arrow, always rotates
 		rotation = _heading
 		return
 
@@ -108,7 +108,7 @@ func update_visual(delta: float, turn_t: float) -> void:
 func _draw() -> void:
 	if texture != null:
 		return
-	# Notbehelf ohne Textur: weißer Pfeil (Schwarmfarbe kommt über "modulate")
+	# Fallback without texture: white arrow (swarm color comes via "modulate")
 	var s := fallback_size
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(s, 0.0), Vector2(-s * 0.7, -s * 0.55),
@@ -116,8 +116,8 @@ func _draw() -> void:
 	]), Color.WHITE)
 
 
-## Boid "stirbt" (schwarzes Loch, Gegner, Falle …). Entfernt wird er
-## vom BoidWorld am Ende des Frames.
+## Boid "dies" (black hole, enemy, trap, ...). Removed by
+## BoidWorld at the end of the frame.
 func kill() -> void:
 	if not alive:
 		return

@@ -76,7 +76,7 @@ z_index = 0
 z_index = 0
 
 [node name="EnemyType01" parent="Enemies" index="0" unique_id=1437521892 instance=ExtResource("14_cfw67")]
-position = Vector2(693, 3026)
+position = Vector2(1471, 3302)
 
 [node name="EnemyType02" parent="Enemies" index="1" unique_id=2067685664 instance=ExtResource("14_cfw67")]
 position = Vector2(2324, 990)

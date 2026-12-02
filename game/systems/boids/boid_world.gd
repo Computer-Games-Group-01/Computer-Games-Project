@@ -182,9 +182,10 @@ func spawn(center: Vector2, count: int, spawn_radius: float, type: BoidType = nu
 		selected_group = group
 
 
-## Indices of all living boids inside the circle.
-## Valid only until the BoidWorld's next frame, so do not store them; use id_of() for that.
-func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
+## Indices of all living boids inside the circle that [param perceiver] can notice
+## ([enum BoidEffect.Perceiver], 0 = every boid). Valid only until the BoidWorld's next frame,
+## so do not store them; use id_of() for that.
+func query_circle(center: Vector2, radius: float, perceiver: int = 0) -> PackedInt32Array:
 	var found := PackedInt32Array()
 	if _grid.items.is_empty():
 		return found
@@ -194,9 +195,28 @@ func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
 		var row := cy * _grid.cols
 		for k in range(_grid.cell_start[row + cells.position.x], _grid.cell_start[row + cells.end.x]):
 			var j := _grid.items[k]
-			if j < _n and _alive[j] == 1 and _pos[j].distance_squared_to(center) <= r2:
+			if j < _n and _alive[j] == 1 and (_fx_flags[j] & perceiver) == 0 \
+					and _pos[j].distance_squared_to(center) <= r2:
 				found.append(j)
 	return found
+
+
+## Index of the boid nearest to [param center] within [param radius] that [param perceiver]
+## can notice. Boids with a lure effect come before all others. -1 = none.
+func nearest(center: Vector2, radius: float, perceiver: int = 0) -> int:
+	var best := -1
+	var best_d := INF
+	var best_lure := false
+	for i in query_circle(center, radius, perceiver):
+		var lure := (_fx_flags[i] & FLAG_LURE) != 0
+		if best_lure and not lure:
+			continue
+		var d := _pos[i].distance_squared_to(center)
+		if d < best_d or (lure and not best_lure):
+			best = i
+			best_d = d
+			best_lure = lure
+	return best
 
 
 ## Position of a boid returned by query_circle().

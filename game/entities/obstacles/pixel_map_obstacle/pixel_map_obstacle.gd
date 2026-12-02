@@ -136,4 +136,53 @@ func _rebuild_sdf() -> void:
 			var is_wall := img.get_pixel(x, y).a >= alpha_threshold
 			solid_mask[y * _w + x] = 1 if is_wall else 0
 
-	var dist
+	var dist_out := _compute_distance_field(solid_mask, false) # Distance to nearest obstacle
+	var dist_in := _compute_distance_field(solid_mask, true)   # Distance outward (if boid is inside)
+
+	_sdf.resize(n)
+	for i in n:
+		_sdf[i] = dist_out[i] - dist_in[i]
+
+
+func _compute_distance_field(mask: PackedByteArray, invert: bool) -> PackedFloat32Array:
+	var n := _w * _h
+	var d := PackedFloat32Array()
+	d.resize(n)
+	var inf := float(_w + _h) * 2.0
+	var target := 0 if invert else 1
+
+	for i in n:
+		d[i] = 0.0 if mask[i] == target else inf
+
+	var diag := 1.41421356
+	# Forward pass
+	for y in _h:
+		for x in _w:
+			var idx := y * _w + x
+			var v := d[idx]
+			if x > 0:
+				v = minf(v, d[idx - 1] + 1.0)
+			if y > 0:
+				v = minf(v, d[idx - _w] + 1.0)
+				if x > 0:
+					v = minf(v, d[idx - _w - 1] + diag)
+				if x < _w - 1:
+					v = minf(v, d[idx - _w + 1] + diag)
+			d[idx] = v
+
+	# Backward pass
+	for y in range(_h - 1, -1, -1):
+		for x in range(_w - 1, -1, -1):
+			var idx := y * _w + x
+			var v := d[idx]
+			if x < _w - 1:
+				v = minf(v, d[idx + 1] + 1.0)
+			if y < _h - 1:
+				v = minf(v, d[idx + _w] + 1.0)
+				if x < _w - 1:
+					v = minf(v, d[idx + _w + 1] + diag)
+				if x > 0:
+					v = minf(v, d[idx + _w - 1] + diag)
+			d[idx] = v
+
+	return d

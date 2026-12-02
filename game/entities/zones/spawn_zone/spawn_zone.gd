@@ -11,9 +11,9 @@ extends Marker2D
 		queue_redraw()
 ## Number of boids in this swarm.
 @export_range(1, 500, 1, "or_greater") var boid_count: int = 60
-
 ## Kind of boid. Empty = the BoidWorld's default type.
 @export var boid_type: BoidType
+
 
 func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius, Color(0.5, 0.8, 1.0, 0.08))

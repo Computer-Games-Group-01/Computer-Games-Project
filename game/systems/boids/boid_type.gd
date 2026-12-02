@@ -1,6 +1,6 @@
 class_name BoidType
 extends Resource
-## What a boid is: look and movement shared by every boid of this kind, e.g. fish.tres.
+## What a boid is: look, movement and rules shared by every boid of this kind, e.g. fish.tres.
 ## A new kind of boid is a new .tres file, no new script.
 ##
 ## Sprite sheet: the picture faces right. Columns (hframes) are facing directions, clockwise
@@ -36,3 +36,17 @@ enum FacingMode {
 @export_range(0.1, 5.0, 0.05, "suffix:×") var speed_scale: float = 1.0
 ## Random spread of the top speed, rolled once per boid at spawn: 0.1 = ±10 %.
 @export_range(0.0, 0.5, 0.01) var speed_jitter: float = 0.1
+
+@export_group("Flocking")
+## Multiplies FlockSettings.separation_weight for this kind.
+@export_range(0.0, 5.0, 0.05, "suffix:×") var separation_scale: float = 1.0
+## Multiplies FlockSettings.alignment_weight for this kind.
+@export_range(0.0, 5.0, 0.05, "suffix:×") var alignment_scale: float = 1.0
+## Multiplies FlockSettings.cohesion_weight for this kind.
+@export_range(0.0, 5.0, 0.05, "suffix:×") var cohesion_scale: float = 1.0
+## How strongly fields and zones move this kind, e.g. lower for a heavy fish.
+@export_range(0.0, 2.0, 0.05, "suffix:×") var field_scale: float = 1.0
+
+@export_group("Rules")
+## Free labels other systems check with Boid.has_tag(), e.g. &"electric" for a power barrier.
+@export var tags: Array[StringName] = []

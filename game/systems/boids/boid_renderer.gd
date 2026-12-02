@@ -8,6 +8,11 @@ extends Node2D
 
 ## Floats per boid in the MultiMesh buffer: 8 transform (2D), 4 colour, 4 custom data.
 const STRIDE := 16
+## Bounds of every layer, larger than any level. Godot culls a MultiMeshInstance2D against
+## the rect of its first draw and keeps that rect while the boids move on, so without this a
+## layer vanishes once the camera leaves the spawn area. Fixed bounds also spare Godot
+## recomputing them from all instances every frame.
+const LAYER_AABB := AABB(Vector3(-1.0e6, -1.0e6, -1.0), Vector3(2.0e6, 2.0e6, 2.0))
 
 ## Picks the sprite-sheet frame per boid. Set in boid_world.tscn.
 @export var shader: Shader
@@ -15,27 +20,32 @@ const STRIDE := 16
 var _layers: Dictionary[BoidType, MultiMeshInstance2D] = {}
 
 
-## Draws every living boid in [param boids].
-func draw_boids(boids: Array[Boid]) -> void:
-	var counts: Dictionary[BoidType, int] = {}
-	for b in boids:
-		if b.alive:
-			counts[b.type] = counts.get(b.type, 0) + 1
+## Draws the first [param n] boids of the BoidWorld rows; rows with alive = 0 are skipped.
+## [param type_of] holds an index into [param types] per row.
+func draw_boids(types: Array[BoidType], type_of: PackedInt32Array, positions: PackedVector2Array,
+		headings: PackedFloat32Array, anim_times: PackedFloat32Array, tints: PackedColorArray,
+		alive: PackedByteArray, n: int) -> void:
+	var counts := PackedInt32Array()
+	counts.resize(types.size())
+	for i in n:
+		if alive[i] == 1:
+			counts[type_of[i]] += 1
 	for type: BoidType in _layers:
-		if not counts.has(type):
+		if not types.has(type):
 			_layers[type].multimesh.visible_instance_count = 0
-	for type: BoidType in counts:
+	for t in types.size():
+		var type := types[t]
 		var mm := _layer(type).multimesh
-		var count: int = counts[type]
+		var count := counts[t]
 		if mm.instance_count < count:
 			mm.instance_count = ceili(count * 1.5)  # room to grow: a new size reallocates the buffer
 		var buf := PackedFloat32Array()
 		buf.resize(mm.instance_count * STRIDE)
 		var frame := frame_size(type)
 		var o := 0
-		for b in boids:
-			if b.alive and b.type == type:
-				write(buf, o, type, frame, b.position, b.heading, b.anim_time, b.tint)
+		for i in n:
+			if alive[i] == 1 and type_of[i] == t:
+				write(buf, o, type, frame, positions[i], headings[i], anim_times[i], tints[i])
 				o += STRIDE
 		mm.buffer = buf
 		mm.visible_instance_count = count
@@ -94,6 +104,7 @@ func _layer(type: BoidType) -> MultiMeshInstance2D:
 	mm.use_colors = true
 	mm.use_custom_data = true
 	mm.mesh = QuadMesh.new()
+	mm.custom_aabb = LAYER_AABB
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter(&"hframes", type.hframes)

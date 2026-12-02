@@ -1,16 +1,17 @@
 class_name BoidWorld
 extends Node2D
-## Simuliert alle Boids.
+## Simulates all boids. Every boid is a row in the packed arrays below, there is no node or
+## object per boid. Zones get a [Boid] view of one row in get_force_on() and constrain().
 ##
-## Pro Frame:
-##   1. Boids in ein Raster (Spatial Hash) einsortieren
-##   2. für jeden Boid: Separation + Alignment + Cohesion aus den Nachbarn
-##   3. + Weltgrenzen + alle "influencers" (Gravitationsfelder usw.)
-##   4. alle Boids gemeinsam bewegen
-## Every [member FlockSettings.group_update_interval] seconds [BoidGroups] recomputes which
-## boids form a group. Groups merge when they meet and split when they drift apart.
+## Per frame:
+##   1. remove boids killed or rescued in the last frame, count down effects
+##   2. sort the boids into the neighbour grid
+##   3. flocking rules for every boid, spread over worker threads
+##   4. every group_update_interval seconds: recompute the groups ([BoidGroups])
+##   5. per boid on the main thread: zones, steering, move, collide
+##   6. draw ([BoidRenderer])
 ##
-## Der BoidWorld bleibt bei Position (0,0) – Boid-Positionen sind Weltkoordinaten.
+## BoidWorld stays at (0, 0), so boid positions are world positions.
 
 ## Boids were rescued, e.g. by a RescueZone. They disappear at the start of the next frame.
 signal boids_rescued(count: int)
@@ -18,6 +19,11 @@ signal boids_rescued(count: int)
 ## Global group (Project Settings > Globals > Groups) of everything that needs the simulation.
 ## World calls setup(boid_world: BoidWorld) on its members after loading a level.
 const USERS_GROUP := &"uses_boids"
+## Boids per worker-thread task.
+const CHUNK := 32
+## Bits in _fx_flags above the Perceiver bits of BoidEffect.hidden_from.
+const FLAG_LURE := 1 << 8
+const FLAG_FROZEN := 1 << 9
 
 @export var settings: FlockSettings
 ## Kind of boid for spawn points that set none.
@@ -33,30 +39,65 @@ var world_rect: Rect2 = Rect2(0, 0, 6400, 3600)
 var selected_group: int = 0
 var debug_draw: bool = false
 
-const CHUNK := 32  # so viele Boids bearbeitet ein Thread-Auftrag am Stück
+# --- One row per boid. Rows are swapped on removal, so an index is only valid within a frame;
+# --- the id stays.
+var _n: int = 0
+var _ids := PackedInt32Array()
+## Index into _types.
+var _type := PackedInt32Array()
+var _pos := PackedVector2Array()
+var _vel := PackedVector2Array()
+## Flocking acceleration in use; kept between updates when steering_stride > 1.
+var _flock := PackedVector2Array()
+## Flocking acceleration computed this frame by the worker threads.
+var _acc := PackedVector2Array()
+## Smoothed swimming direction in radians, for drawing.
+var _heading := PackedFloat32Array()
+var _anim := PackedFloat32Array()
+var _max_speed := PackedFloat32Array()
+var _min_speed := PackedFloat32Array()
+var _gid := PackedInt32Array()
+## 0 = killed or rescued this frame, removed at the start of the next one.
+var _alive := PackedByteArray()
+## Colour the renderer uses: group tint times effect colour.
+var _tint := PackedColorArray()
+# --- Effect cache per boid, rebuilt in _refresh_fx() when an effect starts or ends. ---
+var _fx_speed := PackedFloat32Array()
+var _fx_flock := PackedFloat32Array()
+var _fx_fields := PackedFloat32Array()
+var _fx_drag := PackedFloat32Array()
+var _fx_steer := PackedInt32Array()
+var _fx_steer_strength := PackedFloat32Array()
+var _fx_target := PackedVector2Array()
+## BoidEffect.Perceiver bits, FLAG_LURE, FLAG_FROZEN.
+var _fx_flags := PackedInt32Array()
+var _fx_color := PackedColorArray()
 
-var _all: Array[Boid] = []
-var _dead: Array[Boid] = []
+## Kinds of boid in this level and their flocking scales, by type index.
+var _types: Array[BoidType] = []
+var _type_sep := PackedFloat32Array()
+var _type_ali := PackedFloat32Array()
+var _type_coh := PackedFloat32Array()
+var _type_field := PackedFloat32Array()
+
+var _next_id: int = 1
+var _index_of: Dictionary[int, int] = {}
+## Active effects per boid id (only boids that have any).
+var _effects: Dictionary[int, Array] = {}
+## Rows to remove at the start of the next frame.
+var _removed := PackedInt32Array()
 var _zones: Array[BoidZone] = []
 var _frame: int = 0
-var _trapped := PackedByteArray()
 var _groups := BoidGroups.new()
 ## Seconds until the groups are recomputed.
 var _group_timer: float = 0.0
-
-# --- Simulationsdaten als Packed-Arrays (viel schneller als Node-Eigenschaften) ---
-var _n: int = 0
-var _pos := PackedVector2Array()
-var _vel := PackedVector2Array()
-## Group id per boid, copied from [member Boid.group] every frame.
-var _gid := PackedInt32Array()
-var _acc := PackedVector2Array()        # Ergebnis der Schwarm-Regeln dieses Frames
-## Neighbour grid over [member _pos], rebuilt every frame in [method _build_arrays].
+## Neighbour grid over _pos, rebuilt every frame.
 var _grid := BoidGrid.new()
+## The one view zones get.
+var _view := Boid.new()
 
-# Parameter-Kopien (werden von Threads gelesen)
+# Copies of the settings for the worker threads.
 var _perc2: float = 0.0
-var _sep_r: float = 1.0
 var _sep2: float = 0.0
 var _inv_sep: float = 1.0
 var _sep_gain: float = 0.0
@@ -67,6 +108,7 @@ var _stride: int = 1
 
 @onready var _renderer: BoidRenderer = %Renderer
 
+
 func _ready() -> void:
 	transform = Transform2D.IDENTITY
 	if settings == null:
@@ -74,7 +116,7 @@ func _ready() -> void:
 
 
 # --------------------------------------------------------------------------
-# Boids erzeugen, Gruppen abfragen
+# Spawn, query, rescue, kill
 # --------------------------------------------------------------------------
 
 ## Spawns [param count] boids of [param type] as one new group.
@@ -82,26 +124,171 @@ func _ready() -> void:
 func spawn(center: Vector2, count: int, spawn_radius: float, type: BoidType = null) -> void:
 	if type == null:
 		type = default_type
+	var t := _type_index(type)
 	var group := _groups.new_group(count)
-	var tint := _tint(type, group)
 	var heading := randf() * TAU
-	for i in count:
-		var boid := Boid.new()
-		boid.type = type
-		boid.position = center + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spawn_radius
-		boid.max_speed = settings.max_speed * type.speed_scale \
+	var first := _n
+	_resize(_n + count)
+	for i in range(first, _n):
+		var top := settings.max_speed * type.speed_scale \
 				* randf_range(1.0 - type.speed_jitter, 1.0 + type.speed_jitter)
-		boid.min_speed = settings.min_speed * type.speed_scale
-		boid.velocity = Vector2.from_angle(heading + randf_range(-0.6, 0.6)) \
-				* randf_range(boid.min_speed, boid.max_speed)
-		boid.heading = boid.velocity.angle()
-		boid.died.connect(_on_boid_died)
-		boid.group = group
-		boid.tint = tint
-		_all.append(boid)
+		var low := settings.min_speed * type.speed_scale
+		var v := Vector2.from_angle(heading + randf_range(-0.6, 0.6)) * randf_range(low, top)
+		_ids[i] = _next_id
+		_index_of[_next_id] = i
+		_next_id += 1
+		_type[i] = t
+		_pos[i] = center + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spawn_radius
+		_vel[i] = v
+		_flock[i] = Vector2.ZERO
+		_acc[i] = Vector2.ZERO
+		_heading[i] = v.angle()
+		_anim[i] = randf() * 10.0
+		_max_speed[i] = top
+		_min_speed[i] = low
+		_gid[i] = group
+		_alive[i] = 1
+		_reset_fx(i)
 	if selected_group == 0:
 		selected_group = group
 
+
+## Indices of all living boids inside the circle.
+## Valid only until the BoidWorld's next frame, so do not store them; use id_of() for that.
+func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	if _grid.items.is_empty():
+		return found
+	var cells := _grid.cell_bounds(center, radius)
+	var r2 := radius * radius
+	for cy in range(cells.position.y, cells.end.y):
+		var row := cy * _grid.cols
+		for k in range(_grid.cell_start[row + cells.position.x], _grid.cell_start[row + cells.end.x]):
+			var j := _grid.items[k]
+			if j < _n and _alive[j] == 1 and _pos[j].distance_squared_to(center) <= r2:
+				found.append(j)
+	return found
+
+
+## Position of a boid returned by query_circle().
+func position_of(index: int) -> Vector2:
+	return _pos[index]
+
+
+## Id of a boid returned by query_circle(). Stays the same as long as the boid lives.
+func id_of(index: int) -> int:
+	return _ids[index]
+
+
+## Index of the boid with [param id] in this frame. -1 = it no longer lives.
+func index_of(id: int) -> int:
+	return _index_of[id] if _index_of.has(id) else -1
+
+
+## Rescues boids: they disappear and count for the round via [signal boids_rescued].
+func rescue(indices: PackedInt32Array) -> void:
+	var count := 0
+	for i in indices:
+		if _mark_removed(i):
+			count += 1
+	if count > 0:
+		boids_rescued.emit(count)
+
+
+## Kills boids without counting them as rescued.
+func kill(indices: PackedInt32Array) -> void:
+	for i in indices:
+		_mark_removed(i)
+
+
+## Living boids. Boids killed or rescued this frame no longer count,
+## even though they are removed only at the start of the next frame.
+func boid_count() -> int:
+	return _n - _removed.size()
+
+
+## Removes all boids and groups, e.g. when the level changes.
+func clear() -> void:
+	_resize(0)
+	_removed.clear()
+	_index_of.clear()
+	_effects.clear()
+	_types.clear()
+	_type_sep.clear()
+	_type_ali.clear()
+	_type_coh.clear()
+	_type_field.clear()
+	_groups = BoidGroups.new()
+	selected_group = 0
+	_group_timer = 0.0
+	_grid.rebuild(_pos, world_rect, settings.perception_radius)
+
+
+## Registers a zone. Called by BoidZone.setup(), do not call it directly.
+func add_zone(zone: BoidZone) -> void:
+	if not _zones.has(zone):
+		_zones.append(zone)
+
+
+## Unregisters a zone. Called by BoidZone._exit_tree().
+func remove_zone(zone: BoidZone) -> void:
+	_zones.erase(zone)
+
+
+# --------------------------------------------------------------------------
+# Effects
+# --------------------------------------------------------------------------
+
+## Puts [param effect] on boid [param index]. [param target] is the direction
+## (ALONG_DIRECTION) or point (TO_POINT) for the effect's steering.
+## The effect already on the boid: [member BoidEffect.reapply] decides.
+func apply_effect(index: int, effect: BoidEffect, target: Vector2 = Vector2.ZERO) -> void:
+	if _alive[index] == 0:
+		return
+	var list: Array = _effects.get_or_add(_ids[index], [])
+	for active: ActiveEffect in list:
+		if active.effect.id == effect.id:
+			match effect.reapply:
+				BoidEffect.Reapply.REFRESH:
+					active.time_left = effect.duration
+					active.target = target
+					_refresh_fx(index)
+				BoidEffect.Reapply.EXTEND:
+					active.time_left += effect.duration
+			return
+	var added := ActiveEffect.new()
+	added.effect = effect
+	added.time_left = effect.duration
+	added.target = target
+	list.append(added)
+	_refresh_fx(index)
+
+
+## Puts [param effect] on every boid of [param group], e.g. for an item.
+func apply_effect_to_group(group: int, effect: BoidEffect, target: Vector2 = Vector2.ZERO) -> void:
+	for i in _n:
+		if _gid[i] == group:
+			apply_effect(i, effect, target)
+
+
+## Removes the effect with [param effect_id] from boid [param index], e.g. when a net is cut.
+func remove_effect(index: int, effect_id: StringName) -> void:
+	var id := _ids[index]
+	if not _effects.has(id):
+		return
+	var list: Array = _effects[id]
+	for k in range(list.size() - 1, -1, -1):
+		var active: ActiveEffect = list[k]
+		if active.effect.id == effect_id:
+			list.remove_at(k)
+	if list.is_empty():
+		_effects.erase(id)
+	_refresh_fx(index)
+
+
+# --------------------------------------------------------------------------
+# Groups
+# --------------------------------------------------------------------------
 
 ## Selects the next group in [method group_ids]. Nothing to select = 0.
 func select_next_group() -> void:
@@ -165,122 +352,59 @@ func group_color(group: int) -> Color:
 	return swarm_colors[(group - 1) % swarm_colors.size()]
 
 
-## Colour a boid of [param type] in [param group] is drawn with.
-func _tint(type: BoidType, group: int) -> Color:
-	return Color.WHITE.lerp(group_color(group), type.group_tint)
-
-
-## Indices of all living boids inside the circle.
-## Valid only until the BoidWorld's next frame, so do not store them.
-func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
-	var found := PackedInt32Array()
-	if _n == 0:
-		return found
-	var cells := _grid.cell_bounds(center, radius)
-	var r2 := radius * radius
-	for cy in range(cells.position.y, cells.end.y):
-		var row := cy * _grid.cols
-		for k in range(_grid.cell_start[row + cells.position.x], _grid.cell_start[row + cells.end.x]):
-			var j := _grid.items[k]
-			if j < _all.size() and _pos[j].distance_squared_to(center) <= r2 and _all[j].alive:
-				found.append(j)
-	return found
-
-
-## Position of a boid returned by query_circle().
-func position_of(index: int) -> Vector2:
-	return _all[index].position
-
-
-## Rescues boids: they disappear and count for the round via [signal boids_rescued].
-func rescue(indices: PackedInt32Array) -> void:
-	var count := 0
-	for i in indices:
-		if _all[i].alive:
-			_all[i].kill()
-			count += 1
-	if count > 0:
-		boids_rescued.emit(count)
-
-
-## Kills boids without counting them as rescued.
-func kill(indices: PackedInt32Array) -> void:
-	for i in indices:
-		_all[i].kill()
-
-
-## Removes all boids and groups, e.g. when the level changes.
-func clear() -> void:
-	_all.clear()
-	_dead.clear()
-	_groups = BoidGroups.new()
-	selected_group = 0
-	_group_timer = 0.0
-	_n = 0
-
-## Living boids. Boids killed or rescued this frame no longer count,
-## even though they are removed only at the start of the next frame.
-func boid_count() -> int:
-	return _all.size() - _dead.size()
-
-## Registers a zone. Called by BoidZone.setup(), do not call it directly.
-func add_zone(zone: BoidZone) -> void:
-	if not _zones.has(zone):
-		_zones.append(zone)
-
-
-## Unregisters a zone. Called by BoidZone._exit_tree().
-func remove_zone(zone: BoidZone) -> void:
-	_zones.erase(zone)
-
-
-func _on_boid_died(boid: Boid) -> void:
-	_dead.append(boid)
-
-
 # --------------------------------------------------------------------------
-# Simulation
+# Frame
 # --------------------------------------------------------------------------
-# Ablauf pro Frame:
-#   1. Daten in Packed-Arrays kopieren + Raster bauen
-#   2. Schwarm-Regeln (Separation/Alignment/Cohesion) für alle Boids – ggf. auf mehreren Threads
-#   3. Gruppen neu bestimmen, wenn das Intervall abgelaufen ist
-#   4. Pro Boid auf dem Hauptthread: Felder/Hindernisse/Gegner + Weltgrenze, bewegen, kollidieren
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
-	_purge_dead()
+	_purge_removed()
+	_tick_effects(delta)
 	_frame += 1
-	_build_arrays()
+	_grid.rebuild(_pos, world_rect, settings.perception_radius)
 	_compute_flock_rules()
 	_update_groups(delta)
-	_apply_forces_and_move(delta)
-	_renderer.draw_boids(_all)
+	_move(delta)
+	_renderer.draw_boids(_types, _type, _pos, _heading, _anim, _tint, _alive, _n)
 	queue_redraw()
 
 
-func _purge_dead() -> void:
-	if _dead.is_empty():
+## Removes the rows marked in kill() and rescue(), highest index first, by moving the last
+## row into the gap.
+func _purge_removed() -> void:
+	if _removed.is_empty():
 		return
-	for boid in _dead:
-		_all.erase(boid)
-	_dead.clear()
+	_removed.sort()
+	var n := _n
+	for k in range(_removed.size() - 1, -1, -1):
+		var i := _removed[k]
+		var id := _ids[i]
+		_index_of.erase(id)
+		_effects.erase(id)
+		n -= 1
+		if i != n:
+			_copy_row(n, i)
+	_removed.clear()
+	_resize(n)
 
 
-func _build_arrays() -> void:
-	_n = _all.size()
-	_pos.resize(_n)
-	_vel.resize(_n)
-	_gid.resize(_n)
-	_acc.resize(_n)
-	_trapped.resize(_n)
-	for i in _n:
-		var b := _all[i]
-		_pos[i] = b.position
-		_vel[i] = b.velocity
-		_gid[i] = b.group
-		_trapped[i] = 1 if b.trapped else 0
-	_grid.rebuild(_pos, world_rect, settings.perception_radius)
+## Counts down the effects and rebuilds the cache of boids whose effects ended.
+func _tick_effects(delta: float) -> void:
+	for id: int in _effects.keys():
+		var list: Array = _effects[id]
+		var ended := false
+		for k in range(list.size() - 1, -1, -1):
+			var active: ActiveEffect = list[k]
+			if active.effect.duration <= 0.0:
+				continue
+			active.time_left -= delta
+			if active.time_left <= 0.0:
+				list.remove_at(k)
+				ended = true
+		if list.is_empty():
+			_effects.erase(id)
+		if ended:
+			_refresh_fx(_index_of[id])
 
 
 func _compute_flock_rules() -> void:
@@ -288,9 +412,8 @@ func _compute_flock_rules() -> void:
 		return
 	var s := settings
 	_perc2 = s.perception_radius * s.perception_radius
-	_sep_r = s.separation_radius
-	_sep2 = _sep_r * _sep_r
-	_inv_sep = 1.0 / _sep_r
+	_sep2 = s.separation_radius * s.separation_radius
+	_inv_sep = 1.0 / s.separation_radius
 	_sep_gain = s.separation_weight * s.max_force
 	_ali_gain = s.alignment_weight * s.steer_gain
 	_coh_gain = s.cohesion_weight * s.max_force / s.perception_radius
@@ -299,14 +422,14 @@ func _compute_flock_rules() -> void:
 
 	var chunks := ceili(float(_n) / CHUNK)
 	if s.use_threads and chunks > 1:
-		var group := WorkerThreadPool.add_group_task(_compute_chunk, chunks, -1, true, "boid rules")
-		WorkerThreadPool.wait_for_group_task_completion(group)
+		var task := WorkerThreadPool.add_group_task(_compute_chunk, chunks, -1, true, "boid rules")
+		WorkerThreadPool.wait_for_group_task_completion(task)
 	else:
 		for c in chunks:
 			_compute_chunk(c)
 
 
-## Läuft ggf. auf einem Worker-Thread: liest nur Arrays und schreibt nur _acc[i] des eigenen Boids.
+## May run on a worker thread: reads the arrays and writes only _acc of its own boids.
 func _compute_chunk(chunk: int) -> void:
 	var first := chunk * CHUNK
 	var last := mini(first + CHUNK, _n)
@@ -316,18 +439,18 @@ func _compute_chunk(chunk: int) -> void:
 
 
 func _flock_rules(i: int) -> Vector2:
+	var weight := _fx_flock[i]
+	if weight <= 0.0 or _alive[i] == 0:
+		return Vector2.ZERO
 	var pos := _pos
 	var vel := _vel
+	var flags := _fx_flags
 	var items := _grid.items
 	var starts := _grid.cell_start
 	var cols := _grid.cols
-	var trapped := _trapped
-	if trapped[i] == 1:
-		return Vector2.ZERO
 	var p: Vector2 = pos[i]
 	var cell: int = _grid.boid_cell[i]
 	var cx: int = cell % cols
-
 	@warning_ignore("integer_division")
 	var cy: int = (cell - cx) / cols
 	var x0 := maxi(cx - 1, 0)
@@ -342,18 +465,17 @@ func _flock_rules(i: int) -> Vector2:
 	var perc2 := _perc2
 	var sep2 := _sep2
 	var inv_sep := _inv_sep
-
 	for ny in range(y0, y1 + 1):
 		var row := ny * cols
 		for k in range(starts[row + x0], starts[row + x1 + 1]):
 			var j: int = items[k]
-			if j == i or trapped[j] == 1:
+			if j == i or (flags[j] & BoidEffect.Perceiver.BOIDS) != 0:
 				continue
 			var off: Vector2 = pos[j] - p
 			var d2 := off.length_squared()
 			if d2 > perc2:
 				continue
-			# Separation: Gewicht wächst weich von 0 am Rand auf 1 bei Berührung.
+			# Separation grows softly from 0 at the edge to 1 at contact.
 			if d2 < sep2 and d2 > 0.0001:
 				var d := sqrt(d2)
 				sep -= off * ((1.0 - d * inv_sep) / d)
@@ -362,16 +484,17 @@ func _flock_rules(i: int) -> Vector2:
 			coh += pos[j]
 			mates += 1
 
-	var accel := sep * _sep_gain
+	var t := _type[i]
+	var accel := sep * (_sep_gain * _type_sep[t])
 	if mates > 0:
 		var inv := 1.0 / mates
-		accel += (ali * inv - vel[i]) * _ali_gain   # an mittlere Geschwindigkeit angleichen
-		accel += (coh * inv - p) * _coh_gain        # Feder zum Schwerpunkt
-	return accel.limit_length(_max_force)
+		accel += (ali * inv - vel[i]) * (_ali_gain * _type_ali[t])  # match the neighbours' velocity
+		accel += (coh * inv - p) * (_coh_gain * _type_coh[t])       # spring towards their centre
+	return accel.limit_length(_max_force) * weight
 
 
 ## Recomputes the groups every [member FlockSettings.group_update_interval] seconds,
-## passes their ids to the boids, recolours boids that changed group and keeps a group selected.
+## recolours boids that changed group and keeps a group selected.
 func _update_groups(delta: float) -> void:
 	_group_timer -= delta
 	if _group_timer > 0.0:
@@ -382,8 +505,7 @@ func _update_groups(delta: float) -> void:
 	for i in _n:
 		if labels[i] != _gid[i]:
 			_gid[i] = labels[i]
-			_all[i].group = labels[i]
-			_all[i].tint = _tint(_all[i].type, labels[i])
+			_update_tint(i)
 	if group_size(selected_group) < settings.selectable_min_size:
 		selected_group = _largest_group()
 
@@ -397,84 +519,111 @@ func _largest_group() -> int:
 	return best
 
 
-func _apply_forces_and_move(delta: float) -> void:
-	# BoidZone einmal pro Frame einsammeln (Felder, schwarze Löcher, Hindernisse, Gegner …)
-	var infs: Array[BoidZone] = []
-	var ipos := PackedVector2Array()
-	var ireach2 := PackedFloat32Array()
+## Zones, steering, speed limits, moving and hard collisions for every living boid.
+func _move(delta: float) -> void:
+	# Collect the zones once per frame (fields, black holes, obstacles, enemies, nets …).
+	var zones: Array[BoidZone] = []
+	var zpos := PackedVector2Array()
+	var zreach2 := PackedFloat32Array()
 	var solids: Array[int] = []
-	for inf in _zones:
-		if not inf.enabled:
+	for zone in _zones:
+		if not zone.enabled:
 			continue
-		var reach := inf.get_reach()
+		var reach := zone.get_reach()
 		if reach <= 0.0:
 			continue
-		infs.append(inf)
-		ipos.append(inf.global_position)
-		ireach2.append(reach * reach)
-		if inf.solid:
-			solids.append(infs.size() - 1)
+		zones.append(zone)
+		zpos.append(zone.global_position)
+		zreach2.append(reach * reach)
+		if zone.solid:
+			solids.append(zones.size() - 1)
 
 	var s := settings
 	var turn_t := 1.0 - exp(-s.turn_smoothing * delta) if s.turn_smoothing > 0.0 else 1.0
+	var lo := world_rect.position
+	var hi := world_rect.end
 
 	for i in _n:
-		var boid := _all[i]
-		if not boid.alive:
+		if _alive[i] == 0:
 			continue
 		if _stride == 1 or (i + _frame) % _stride == 0:
-			boid.flock_accel = _acc[i]
-		var pos := boid.position
+			_flock[i] = _acc[i]
+		_anim[i] += delta
+		if (_fx_flags[i] & FLAG_FROZEN) != 0:
+			_vel[i] = Vector2.ZERO
+			continue
+		var p := _pos[i]
+		var v := _vel[i]
+		var t := _type[i]
+		var speed_scale := _fx_speed[i]
 
 		var external := Vector2.ZERO
-		for k in infs.size():
-			if pos.distance_squared_to(ipos[k]) > ireach2[k]:
-				continue
-			external += infs[k].get_force_on(boid)
+		var fields := _fx_fields[i] * _type_field[t]
+		if fields > 0.0:
+			var view_filled := false
+			for k in zones.size():
+				if p.distance_squared_to(zpos[k]) > zreach2[k]:
+					continue
+				if not view_filled:
+					_fill_view(i)
+					view_filled = true
+				external += zones[k].get_force_on(_view)
+			external = (external * fields).limit_length(s.max_external_force)
 
-		if boid.trapped:
-			var tv := boid.velocity * exp(-boid.trap_drag * delta)
-			if tv.length() < boid.trap_stop_speed:
-				tv = Vector2.ZERO
-			boid.velocity = tv
-			boid.acceleration = Vector2.ZERO
-			if tv != Vector2.ZERO:
-				boid.position = pos + tv * delta
-				for k in solids:
-					if boid.position.distance_squared_to(ipos[k]) <= ireach2[k]:
-						infs[k].constrain(boid)
-					boid.heading = lerp_angle(boid.heading, boid.velocity.angle(), turn_t)
-					boid.anim_time += delta
-				continue
+		var accel := _flock[i] + _boundary_force(p) + external + _steer_force(i, p, v)
+		v += accel * delta
 
-		boid.acceleration = boid.flock_accel + _boundary_force(pos) \
-				+ external.limit_length(s.max_external_force)
-
-		# Bewegen
-		var v := boid.velocity + boid.acceleration * delta
+		# Drag slows down softly and lifts the minimum speed (e.g. caught in a net).
+		var drag := _fx_drag[i]
+		if drag > 0.0:
+			v *= exp(-drag * delta)
+		var top := _max_speed[i] * speed_scale
 		var speed := v.length()
-		if speed > boid.max_speed:
-			v = v / speed * boid.max_speed
-		elif speed < boid.min_speed:
-			v = v / speed * boid.min_speed if speed > 0.001 \
-					else Vector2.from_angle(randf() * TAU) * boid.min_speed
-		boid.velocity = v
+		if speed > top:
+			v = v / speed * top
+		elif drag <= 0.0:
+			var low := _min_speed[i] * speed_scale
+			if speed < low:
+				v = v / speed * low if speed > 0.001 else Vector2.from_angle(randf() * TAU) * low
 
-		var p := pos + v * delta
-		# harte Weltgrenze als Sicherheitsnetz
-		if p.x < world_rect.position.x or p.x > world_rect.end.x:
-			boid.velocity.x = -boid.velocity.x
-		if p.y < world_rect.position.y or p.y > world_rect.end.y:
-			boid.velocity.y = -boid.velocity.y
-		boid.position = p.clamp(world_rect.position, world_rect.end)
+		p += v * delta
+		# Hard world border as a safety net.
+		if p.x < lo.x or p.x > hi.x:
+			v.x = -v.x
+		if p.y < lo.y or p.y > hi.y:
+			v.y = -v.y
+		p = p.clamp(lo, hi)
 
-		# Harte Kollisionen (Hindernisse)
+		# Hard collisions (obstacles, nets).
+		var collided := false
 		for k in solids:
-			if boid.position.distance_squared_to(ipos[k]) <= ireach2[k]:
-				infs[k].constrain(boid)
+			if p.distance_squared_to(zpos[k]) > zreach2[k]:
+				continue
+			if not collided:
+				_pos[i] = p
+				_vel[i] = v
+				_fill_view(i)
+				collided = true
+			zones[k].constrain(_view)
+		if collided:
+			p = _view.position
+			v = _view.velocity
 
-		boid.heading = lerp_angle(boid.heading, boid.velocity.angle(), turn_t)
-		boid.anim_time += delta
+		_pos[i] = p
+		_vel[i] = v
+		_heading[i] = lerp_angle(_heading[i], v.angle(), turn_t)
+
+
+## Acceleration from the steering of the boid's newest steering effect.
+func _steer_force(i: int, p: Vector2, v: Vector2) -> Vector2:
+	match _fx_steer[i]:
+		BoidEffect.Steer.KEEP_HEADING:
+			return v.normalized() * _fx_steer_strength[i]
+		BoidEffect.Steer.ALONG_DIRECTION:
+			return _fx_target[i].normalized() * _fx_steer_strength[i]
+		BoidEffect.Steer.TO_POINT:
+			return p.direction_to(_fx_target[i]) * _fx_steer_strength[i]
+	return Vector2.ZERO
 
 
 func _boundary_force(pos: Vector2) -> Vector2:
@@ -493,7 +642,158 @@ func _boundary_force(pos: Vector2) -> Vector2:
 
 
 # --------------------------------------------------------------------------
-# Visualisierung (ausgewählte Gruppe, Debug-Overlay)
+# Rows
+# --------------------------------------------------------------------------
+
+## Marks a boid for removal at the start of the next frame. false = it was already marked.
+func _mark_removed(i: int) -> bool:
+	if _alive[i] == 0:
+		return false
+	_alive[i] = 0
+	_removed.append(i)
+	return true
+
+
+func _fill_view(i: int) -> void:
+	_view.index = i
+	_view.id = _ids[i]
+	_view.type = _types[_type[i]]
+	_view.position = _pos[i]
+	_view.velocity = _vel[i]
+	_view.max_speed = _max_speed[i] * _fx_speed[i]
+	_view.group = _gid[i]
+
+
+## Type index of [param type]; registers it and its flocking scales on first use.
+func _type_index(type: BoidType) -> int:
+	var t := _types.find(type)
+	if t >= 0:
+		return t
+	_types.append(type)
+	_type_sep.append(type.separation_scale)
+	_type_ali.append(type.alignment_scale)
+	_type_coh.append(type.cohesion_scale)
+	_type_field.append(type.field_scale)
+	return _types.size() - 1
+
+
+func _resize(n: int) -> void:
+	_n = n
+	_ids.resize(n)
+	_type.resize(n)
+	_pos.resize(n)
+	_vel.resize(n)
+	_flock.resize(n)
+	_acc.resize(n)
+	_heading.resize(n)
+	_anim.resize(n)
+	_max_speed.resize(n)
+	_min_speed.resize(n)
+	_gid.resize(n)
+	_alive.resize(n)
+	_tint.resize(n)
+	_fx_speed.resize(n)
+	_fx_flock.resize(n)
+	_fx_fields.resize(n)
+	_fx_drag.resize(n)
+	_fx_steer.resize(n)
+	_fx_steer_strength.resize(n)
+	_fx_target.resize(n)
+	_fx_flags.resize(n)
+	_fx_color.resize(n)
+
+
+## Copies row [param from] over row [param to].
+func _copy_row(from: int, to: int) -> void:
+	_ids[to] = _ids[from]
+	_index_of[_ids[to]] = to
+	_type[to] = _type[from]
+	_pos[to] = _pos[from]
+	_vel[to] = _vel[from]
+	_flock[to] = _flock[from]
+	_acc[to] = _acc[from]
+	_heading[to] = _heading[from]
+	_anim[to] = _anim[from]
+	_max_speed[to] = _max_speed[from]
+	_min_speed[to] = _min_speed[from]
+	_gid[to] = _gid[from]
+	_alive[to] = _alive[from]
+	_tint[to] = _tint[from]
+	_fx_speed[to] = _fx_speed[from]
+	_fx_flock[to] = _fx_flock[from]
+	_fx_fields[to] = _fx_fields[from]
+	_fx_drag[to] = _fx_drag[from]
+	_fx_steer[to] = _fx_steer[from]
+	_fx_steer_strength[to] = _fx_steer_strength[from]
+	_fx_target[to] = _fx_target[from]
+	_fx_flags[to] = _fx_flags[from]
+	_fx_color[to] = _fx_color[from]
+
+
+## Effect cache of a boid without effects.
+func _reset_fx(i: int) -> void:
+	_fx_speed[i] = 1.0
+	_fx_flock[i] = 1.0
+	_fx_fields[i] = 1.0
+	_fx_drag[i] = 0.0
+	_fx_steer[i] = BoidEffect.Steer.NONE
+	_fx_steer_strength[i] = 0.0
+	_fx_target[i] = Vector2.ZERO
+	_fx_flags[i] = 0
+	_fx_color[i] = Color.WHITE
+	_update_tint(i)
+
+
+## Combines the active effects of boid [param i] into its cache.
+func _refresh_fx(i: int) -> void:
+	_reset_fx(i)
+	var id := _ids[i]
+	if not _effects.has(id):
+		return
+	var list: Array = _effects[id]
+	var top := -(1 << 30)
+	for active: ActiveEffect in list:
+		top = maxi(top, active.effect.priority)
+	var speed := 1.0
+	var flock := 1.0
+	var fields := 1.0
+	var drag := 0.0
+	var flags := 0
+	var color := Color.WHITE
+	for active: ActiveEffect in list:
+		var e := active.effect
+		if e.priority == top:
+			speed *= e.speed_scale
+		flock *= e.flocking
+		fields *= e.fields
+		drag = maxf(drag, e.drag)
+		if e.steer != BoidEffect.Steer.NONE:  # the newest steering wins
+			_fx_steer[i] = e.steer
+			_fx_steer_strength[i] = e.steer_strength
+			_fx_target[i] = active.target
+		flags |= e.hidden_from
+		if e.lure:
+			flags |= FLAG_LURE
+		if not e.can_move:
+			flags |= FLAG_FROZEN
+		color *= Color(e.tint, e.tint.a * e.alpha)
+	_fx_speed[i] = speed
+	_fx_flock[i] = flock
+	_fx_fields[i] = fields
+	_fx_drag[i] = drag
+	_fx_flags[i] = flags
+	_fx_color[i] = color
+	_update_tint(i)
+
+
+## Drawing colour of boid [param i]: group colour mixed by the type's group_tint, times effects.
+func _update_tint(i: int) -> void:
+	var type := _types[_type[i]]
+	_tint[i] = Color.WHITE.lerp(group_color(_gid[i]), type.group_tint) * _fx_color[i]
+
+
+# --------------------------------------------------------------------------
+# Drawing (selected group, debug overlay)
 # --------------------------------------------------------------------------
 
 func _draw() -> void:
@@ -516,7 +816,7 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * px), color)
 		draw_line(c, c + group_velocity(id), color, 2.0 * px)
 
-	# Wahrnehmungs- und Separationsradius eines Beispiel-Boids
+	# Perception and separation radius of one boid of the selected group.
 	var sample := _gid.find(selected_group)
 	if sample >= 0:
 		var p := _pos[sample]
@@ -530,3 +830,12 @@ func _on_stats_timer_timeout() -> void:
 	if selected_group != 0:
 		active_text = "#%d (%d Boids)" % [selected_group, group_size(selected_group)]
 	Events.swarm_stats_changed.emit(group_ids().size(), boid_count(), active_text)
+
+
+## One effect on one boid.
+class ActiveEffect:
+	var effect: BoidEffect
+	## Seconds left. Not counted down when the effect's duration is 0.
+	var time_left: float = 0.0
+	## Direction or point for the effect's steering.
+	var target: Vector2 = Vector2.ZERO

@@ -4,8 +4,8 @@ extends BoidZone
 ##   * box_texture EMPTY: old behaviour. A boid touching a drawn pixel of the sprite is
 ##     stunned and stays right there.
 ##   * box_texture SET: one-way trap box. Boids can fly in freely, but once their position
-##     is inside the box they can never leave again. They ignore the flock (no collision
-##     with other boids), slow down and come to a complete stop.
+##     is inside the box they can never leave again. They get [member trap_effect]
+##     (net_trap.tres: no flocking, no fields, ignored by other boids, slow down softly).
 
 ## In texture pixels (old mode only). > 0 closes small holes, < 0 shrinks the area.
 @export_group("Trap box")
@@ -17,10 +17,8 @@ extends BoidZone
 ## true = if the PNG is only an outline, everything enclosed by it counts as inside, too.
 ## (The outline must be closed, otherwise nothing gets filled.)
 @export var fill_enclosed: bool = true
-## How fast trapped boids slow down (per second). Higher = they stop sooner.
-@export var trap_drag: float = 1.8
-## Below this speed (px/s) a trapped boid stops completely.
-@export var trap_stop_speed: float = 6.0
+## Effect a caught boid gets. Remove it with BoidWorld.remove_effect() to free the boid.
+@export var trap_effect: BoidEffect
 ## How much speed a boid keeps when it bumps against the inside of the box (0 = none, 1 = all).
 @export_range(0.0, 1.0, 0.05) var wall_bounce: float = 0.4
 
@@ -31,6 +29,8 @@ var _box_mask: BitMap      # collision box (trap mode)
 var _size := Vector2i.ZERO      # size of the net sprite texture
 var _box_size := Vector2i.ZERO  # size of the box texture
 var _reach := 0.0
+## Boids caught by this net: boid id -> last position inside the box.
+var _caught: Dictionary[int, Vector2] = {}
 
 
 func _init() -> void:
@@ -66,25 +66,30 @@ func get_reach() -> float:
 	return _reach
 
 
-func get_force_on(boid: Boid) -> Vector2:
-	if _box_mask != null and not boid.trapped \
-			and _in_mask(_box_mask, _box_size, boid.position):
-		boid.trap(self, trap_drag, trap_stop_speed)
-	return Vector2.ZERO
+## Catches boids whose position is inside the box.
+func _process(_delta: float) -> void:
+	if boids == null or _box_mask == null or trap_effect == null:
+		return
+	for i in boids.query_circle(global_position, _reach):
+		var id := boids.id_of(i)
+		var p := boids.position_of(i)
+		if not _caught.has(id) and _in_mask(_box_mask, _box_size, p):
+			_caught[id] = p
+			boids.apply_effect(i, trap_effect)
 
 
 ## Keeps boids caught by THIS box inside it. Free boids are not touched (one-way).
 func constrain(boid: Boid) -> void:
-	if _box_mask == null or boid.trap_zone != self:
+	if _box_mask == null or not _caught.has(boid.id):
 		return
 	var p := boid.position
 	if _in_mask(_box_mask, _box_size, p):
-		boid.trap_inside_position = p
+		_caught[boid.id] = p
 		return
 
 	# The boid crossed the edge: take it back in. Try to keep the part of the move that
 	# stays inside (so it slides along the wall), otherwise go back to the last safe spot.
-	var last : Vector2 = boid.trap_inside_position
+	var last: Vector2 = _caught[boid.id]
 	var v := boid.velocity
 	var try_x := Vector2(p.x, last.y)
 	var try_y := Vector2(last.x, p.y)
@@ -98,7 +103,7 @@ func constrain(boid: Boid) -> void:
 		boid.position = last
 		v = -v * wall_bounce
 	boid.velocity = v
-	boid.trap_inside_position = boid.position
+	_caught[boid.id] = boid.position
 
 
 ## true, if a drawn pixel of `mask` lies at this world point. The mask is stretched over

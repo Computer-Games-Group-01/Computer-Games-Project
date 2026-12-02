@@ -50,3 +50,13 @@ enum FacingMode {
 @export_group("Rules")
 ## Free labels other systems check with Boid.has_tag(), e.g. &"electric" for a power barrier.
 @export var tags: Array[StringName] = []
+
+@export_group("Courage")
+## Highest courage a boid of this kind can reach.
+@export_range(1.0, 1000.0, 1.0, "or_greater") var courage_max: float = 100.0
+## Courage gained per second while the boid has at least courage_min_neighbours neighbours.
+@export_range(0.0, 100.0, 0.5, "or_greater", "suffix:/s") var courage_gain: float = 10.0
+## Courage lost per second while it has fewer.
+@export_range(0.0, 100.0, 0.5, "or_greater", "suffix:/s") var courage_loss: float = 5.0
+## Neighbours within FlockSettings.perception_radius the boid needs to gain courage.
+@export_range(0, 20) var courage_min_neighbours: int = 3

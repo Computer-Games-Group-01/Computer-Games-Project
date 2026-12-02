@@ -8,7 +8,7 @@ extends Node2D
 ##   2. sort the boids into the neighbour grid
 ##   3. flocking rules for every boid, spread over worker threads
 ##   4. every group_update_interval seconds: recompute the groups ([BoidGroups])
-##   5. per boid on the main thread: zones, steering, move, collide
+##   5. per boid on the main thread: courage, zones, steering, move, collide
 ##   6. draw ([BoidRenderer])
 ##
 ## BoidWorld stays at (0, 0), so boid positions are world positions.
@@ -57,6 +57,10 @@ var _anim := PackedFloat32Array()
 var _max_speed := PackedFloat32Array()
 var _min_speed := PackedFloat32Array()
 var _gid := PackedInt32Array()
+## Courage, 0 to BoidType.courage_max.
+var _courage := PackedFloat32Array()
+## Neighbours the flocking rules counted, for courage.
+var _mates := PackedInt32Array()
 ## 0 = killed or rescued this frame, removed at the start of the next one.
 var _alive := PackedByteArray()
 ## Colour the renderer uses: group tint times effect colour.
@@ -73,12 +77,16 @@ var _fx_target := PackedVector2Array()
 var _fx_flags := PackedInt32Array()
 var _fx_color := PackedColorArray()
 
-## Kinds of boid in this level and their flocking scales, by type index.
+## Kinds of boid in this level with their flocking scales and courage rules, by type index.
 var _types: Array[BoidType] = []
 var _type_sep := PackedFloat32Array()
 var _type_ali := PackedFloat32Array()
 var _type_coh := PackedFloat32Array()
 var _type_field := PackedFloat32Array()
+var _type_courage_max := PackedFloat32Array()
+var _type_courage_gain := PackedFloat32Array()
+var _type_courage_loss := PackedFloat32Array()
+var _type_courage_min := PackedInt32Array()
 
 var _next_id: int = 1
 var _index_of: Dictionary[int, int] = {}
@@ -147,6 +155,8 @@ func spawn(center: Vector2, count: int, spawn_radius: float, type: BoidType = nu
 		_max_speed[i] = top
 		_min_speed[i] = low
 		_gid[i] = group
+		_courage[i] = 0.0
+		_mates[i] = 0
 		_alive[i] = 1
 		_reset_fx(i)
 	if selected_group == 0:
@@ -218,6 +228,10 @@ func clear() -> void:
 	_type_ali.clear()
 	_type_coh.clear()
 	_type_field.clear()
+	_type_courage_max.clear()
+	_type_courage_gain.clear()
+	_type_courage_loss.clear()
+	_type_courage_min.clear()
 	_groups = BoidGroups.new()
 	selected_group = 0
 	_group_timer = 0.0
@@ -347,6 +361,17 @@ func group_radius(group: int) -> float:
 	return sqrt(r2)
 
 
+## Average courage of the boids in [param group]. 0 if the group has none.
+func group_courage(group: int) -> float:
+	var sum := 0.0
+	var count := 0
+	for i in _n:
+		if _gid[i] == group:
+			sum += _courage[i]
+			count += 1
+	return sum / count if count > 0 else 0.0
+
+
 ## Colour of [param group] from [member swarm_colors].
 func group_color(group: int) -> Color:
 	return swarm_colors[(group - 1) % swarm_colors.size()]
@@ -429,7 +454,7 @@ func _compute_flock_rules() -> void:
 			_compute_chunk(c)
 
 
-## May run on a worker thread: reads the arrays and writes only _acc of its own boids.
+## May run on a worker thread: reads the arrays and writes only _acc and _mates of its own boids.
 func _compute_chunk(chunk: int) -> void:
 	var first := chunk * CHUNK
 	var last := mini(first + CHUNK, _n)
@@ -438,9 +463,11 @@ func _compute_chunk(chunk: int) -> void:
 			_acc[i] = _flock_rules(i)
 
 
+## Flocking acceleration of boid [param i]. Also stores its neighbour count in _mates.
 func _flock_rules(i: int) -> Vector2:
 	var weight := _fx_flock[i]
 	if weight <= 0.0 or _alive[i] == 0:
+		_mates[i] = 0
 		return Vector2.ZERO
 	var pos := _pos
 	var vel := _vel
@@ -484,6 +511,7 @@ func _flock_rules(i: int) -> Vector2:
 			coh += pos[j]
 			mates += 1
 
+	_mates[i] = mates
 	var t := _type[i]
 	var accel := sep * (_sep_gain * _type_sep[t])
 	if mates > 0:
@@ -549,12 +577,17 @@ func _move(delta: float) -> void:
 		if _stride == 1 or (i + _frame) % _stride == 0:
 			_flock[i] = _acc[i]
 		_anim[i] += delta
+		var t := _type[i]
+		# Courage rises among enough neighbours and sinks otherwise.
+		var change := -_type_courage_loss[t]
+		if _mates[i] >= _type_courage_min[t]:
+			change = _type_courage_gain[t]
+		_courage[i] = clampf(_courage[i] + change * delta, 0.0, _type_courage_max[t])
 		if (_fx_flags[i] & FLAG_FROZEN) != 0:
 			_vel[i] = Vector2.ZERO
 			continue
 		var p := _pos[i]
 		var v := _vel[i]
-		var t := _type[i]
 		var speed_scale := _fx_speed[i]
 
 		var external := Vector2.ZERO
@@ -662,9 +695,11 @@ func _fill_view(i: int) -> void:
 	_view.velocity = _vel[i]
 	_view.max_speed = _max_speed[i] * _fx_speed[i]
 	_view.group = _gid[i]
+	_view.courage = _courage[i]
 
 
-## Type index of [param type]; registers it and its flocking scales on first use.
+## Type index of [param type]; registers it with its flocking scales and courage rules on
+## first use.
 func _type_index(type: BoidType) -> int:
 	var t := _types.find(type)
 	if t >= 0:
@@ -674,6 +709,10 @@ func _type_index(type: BoidType) -> int:
 	_type_ali.append(type.alignment_scale)
 	_type_coh.append(type.cohesion_scale)
 	_type_field.append(type.field_scale)
+	_type_courage_max.append(type.courage_max)
+	_type_courage_gain.append(type.courage_gain)
+	_type_courage_loss.append(type.courage_loss)
+	_type_courage_min.append(type.courage_min_neighbours)
 	return _types.size() - 1
 
 
@@ -690,6 +729,8 @@ func _resize(n: int) -> void:
 	_max_speed.resize(n)
 	_min_speed.resize(n)
 	_gid.resize(n)
+	_courage.resize(n)
+	_mates.resize(n)
 	_alive.resize(n)
 	_tint.resize(n)
 	_fx_speed.resize(n)
@@ -717,6 +758,8 @@ func _copy_row(from: int, to: int) -> void:
 	_max_speed[to] = _max_speed[from]
 	_min_speed[to] = _min_speed[from]
 	_gid[to] = _gid[from]
+	_courage[to] = _courage[from]
+	_mates[to] = _mates[from]
 	_alive[to] = _alive[from]
 	_tint[to] = _tint[from]
 	_fx_speed[to] = _fx_speed[from]
@@ -812,7 +855,8 @@ func _draw() -> void:
 		var color := group_color(id)
 		var c := group_center(id)
 		draw_circle(c, 6.0 * px, color)
-		draw_string(font, c + Vector2(10, -10) * px, "#%d (%d)" % [id, group_size(id)],
+		var label := "#%d (%d) Mut %d" % [id, group_size(id), roundi(group_courage(id))]
+		draw_string(font, c + Vector2(10, -10) * px, label,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * px), color)
 		draw_line(c, c + group_velocity(id), color, 2.0 * px)
 
@@ -824,11 +868,13 @@ func _draw() -> void:
 		draw_arc(p, settings.separation_radius, 0.0, TAU, 32, Color(1, 0.4, 0.4, 0.5), 1.5 * px, true)
 
 
-## Every 0.2 s reports group count, boid count and the selected group for the HUD.
+## Every 0.2 s reports group count, boid count and the selected group with its courage
+## for the HUD.
 func _on_stats_timer_timeout() -> void:
 	var active_text := "–"
 	if selected_group != 0:
-		active_text = "#%d (%d Boids)" % [selected_group, group_size(selected_group)]
+		active_text = "#%d (%d Boids, Mut %d)" % [selected_group, group_size(selected_group),
+				roundi(group_courage(selected_group))]
 	Events.swarm_stats_changed.emit(group_ids().size(), boid_count(), active_text)
 
 

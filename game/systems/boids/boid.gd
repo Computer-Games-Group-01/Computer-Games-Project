@@ -14,6 +14,8 @@ var velocity: Vector2 = Vector2.ZERO
 ## Top speed right now, effects included.
 var max_speed: float = 0.0
 var group: int = 0
+## Courage, 0 to type.courage_max. Read only: BoidWorld does not take it back.
+var courage: float = 0.0
 
 
 ## true if the boid's type carries [param tag], e.g. &"electric".

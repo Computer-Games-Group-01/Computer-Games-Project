@@ -63,7 +63,7 @@ func apply_swarm_color(color: Color) -> void:
 func reset_visual() -> void:
 	_heading = velocity.angle()
 	update_visual(0.0, 1.0)
-	
+
 func trap(zone: BoidZone, drag: float, stop_speed: float) -> void:
 	if trapped or not alive:
 		return
@@ -123,13 +123,13 @@ func kill() -> void:
 		return
 	alive = false
 	died.emit(self)
-	
+
 
 
 ## Frees a stunned boid, e.g. when the net is cut.
 func release() -> void:
 	if not trapped:
 		return
-	trapped = false       
-	trap_zone = null 
+	trapped = false
+	trap_zone = null
 	velocity = Vector2.from_angle(randf() * TAU) * min_speed

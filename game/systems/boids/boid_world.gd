@@ -47,17 +47,9 @@ var _pos := PackedVector2Array()
 var _vel := PackedVector2Array()
 var _sid := PackedInt32Array()          # Schwarm-ID je Boid
 var _acc := PackedVector2Array()        # Ergebnis der Schwarm-Regeln dieses Frames
-var _boid_cell := PackedInt32Array()
 var _swarm_center := PackedVector2Array()  # Schwerpunkt je Schwarm-Slot
-# Raster per "Counting Sort": die Boids einer Zelle liegen hintereinander in _cell_items,
-# und die Zellen einer Rasterzeile liegen direkt nebeneinander -> 3 Bereiche pro Boid.
-var _cell_start := PackedInt32Array()
-var _cell_items := PackedInt32Array()
-var _cell_fill := PackedInt32Array()
-var _cols: int = 1
-var _rows: int = 1
-var _inv_cell: float = 1.0
-var _origin := Vector2.ZERO
+## Neighbour grid over [member _pos], rebuilt every frame in [method _build_arrays].
+var _grid := BoidGrid.new()
 
 # Parameter-Kopien (werden von Threads gelesen)
 var _perc2: float = 0.0
@@ -176,14 +168,12 @@ func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
 	var found := PackedInt32Array()
 	if _n == 0:
 		return found
-	var x0 := clampi(floori((center.x - radius - _origin.x) * _inv_cell), 0, _cols - 1)
-	var x1 := clampi(floori((center.x + radius - _origin.x) * _inv_cell), 0, _cols - 1)
-	var y0 := clampi(floori((center.y - radius - _origin.y) * _inv_cell), 0, _rows - 1)
-	var y1 := clampi(floori((center.y + radius - _origin.y) * _inv_cell), 0, _rows - 1)
+	var cells := _grid.cell_bounds(center, radius)
 	var r2 := radius * radius
-	for cy in range(y0, y1 + 1):
-		for k in range(_cell_start[cy * _cols + x0], _cell_start[cy * _cols + x1 + 1]):
-			var j := _cell_items[k]
+	for cy in range(cells.position.y, cells.end.y):
+		var row := cy * _grid.cols
+		for k in range(_grid.cell_start[row + cells.position.x], _grid.cell_start[row + cells.end.x]):
+			var j := _grid.items[k]
 			if j < _all.size() and _pos[j].distance_squared_to(center) <= r2 and _all[j].alive:
 				found.append(j)
 	return found
@@ -304,20 +294,7 @@ func _build_arrays() -> void:
 	_vel.resize(_n)
 	_sid.resize(_n)
 	_acc.resize(_n)
-	_boid_cell.resize(_n)
-	_cell_items.resize(_n)
 	_trapped.resize(_n)
-
-	var cell := settings.perception_radius
-	_inv_cell = 1.0 / cell
-	_origin = world_rect.position
-	_cols = int(ceil(world_rect.size.x / cell)) + 1
-	_rows = int(ceil(world_rect.size.y / cell)) + 1
-	var cells := _cols * _rows
-	if _cell_start.size() != cells + 1:
-		_cell_start.resize(cells + 1)
-		_cell_fill.resize(cells)
-	_cell_start.fill(0)
 
 	var slots := swarms.size()
 	var center_sum := PackedVector2Array()
@@ -341,21 +318,10 @@ func _build_arrays() -> void:
 			_trapped[i] = 0
 			center_sum[slot] += p
 			center_cnt[slot] += 1
-		var cx := clampi(floori((p.x - _origin.x) * _inv_cell), 0, _cols - 1)
-		var cy := clampi(floori((p.y - _origin.y) * _inv_cell), 0, _rows - 1)
-		var c := cy * _cols + cx
-		_boid_cell[i] = c
-		_cell_start[c + 1] += 1
 	for si in slots:
 		if center_cnt[si] > 0:
 			_swarm_center[si] = center_sum[si] / center_cnt[si]
-	for c in cells:
-		_cell_start[c + 1] += _cell_start[c]
-		_cell_fill[c] = _cell_start[c]
-	for i in _n:
-		var c := _boid_cell[i]
-		_cell_items[_cell_fill[c]] = i
-		_cell_fill[c] += 1
+	_grid.rebuild(_pos, world_rect, settings.perception_radius)
 
 
 func _compute_flock_rules() -> void:
@@ -396,22 +362,23 @@ func _flock_rules(i: int) -> Vector2:
 	var pos := _pos
 	var vel := _vel
 	var sid := _sid
-	var items := _cell_items
-	var starts := _cell_start
+	var items := _grid.items
+	var starts := _grid.cell_start
+	var cols := _grid.cols
 	var trapped := _trapped
 	if trapped[i] == 1:
 		return Vector2.ZERO
 	var p: Vector2 = pos[i]
 	var my_sid: int = sid[i]
-	var cell: int = _boid_cell[i]
-	var cx: int = cell % _cols
+	var cell: int = _grid.boid_cell[i]
+	var cx: int = cell % cols
 
 	@warning_ignore("integer_division")
-	var cy: int = (cell - cx) / _cols
+	var cy: int = (cell - cx) / cols
 	var x0 := maxi(cx - 1, 0)
-	var x1 := mini(cx + 1, _cols - 1)
+	var x1 := mini(cx + 1, cols - 1)
 	var y0 := maxi(cy - 1, 0)
-	var y1 := mini(cy + 1, _rows - 1)
+	var y1 := mini(cy + 1, _grid.rows - 1)
 
 	var sep := Vector2.ZERO
 	var ali := Vector2.ZERO
@@ -420,10 +387,10 @@ func _flock_rules(i: int) -> Vector2:
 	var perc2 := _perc2
 	var sep2 := _sep2
 	var inv_sep := _inv_sep
-	
+
 
 	for ny in range(y0, y1 + 1):
-		var row := ny * _cols
+		var row := ny * cols
 		for k in range(starts[row + x0], starts[row + x1 + 1]):
 			var j: int = items[k]
 			if j == i or trapped[j] == 1:
@@ -581,16 +548,16 @@ func _update_fragmentation(delta: float) -> void:
 	for i in range(_frag_cursor, last):
 		var p: Vector2 = _pos[i]
 		var my: int = _sid[i]
-		var cell: int = _boid_cell[i]
-		var cx: int = cell % _cols
+		var cell: int = _grid.boid_cell[i]
+		var cx: int = cell % _grid.cols
 		@warning_ignore("integer_division")
-		var cy: int = (cell - cx) / _cols
+		var cy: int = (cell - cx) / _grid.cols
 		var x0 := maxi(cx - 1, 0)
-		var x1 := mini(cx + 1, _cols - 1)
-		for ny in range(maxi(cy - 1, 0), mini(cy + 1, _rows - 1) + 1):
-			var row := ny * _cols
-			for k in range(_cell_start[row + x0], _cell_start[row + x1 + 1]):
-				var j: int = _cell_items[k]
+		var x1 := mini(cx + 1, _grid.cols - 1)
+		for ny in range(maxi(cy - 1, 0), mini(cy + 1, _grid.rows - 1) + 1):
+			var row := ny * _grid.cols
+			for k in range(_grid.cell_start[row + x0], _grid.cell_start[row + x1 + 1]):
+				var j: int = _grid.items[k]
 				if j > i and _sid[j] == my and _pos[j].distance_squared_to(p) <= link2:
 					_uf_union(i, j)
 	_frag_cursor = last

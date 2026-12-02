@@ -35,6 +35,12 @@ var max_speed: float = 210.0
 var min_speed: float = 80.0
 var alive: bool = true
 
+var trapped: bool = false
+var trap_zone: BoidZone = null
+var trap_inside_position: Vector2 = Vector2.ZERO
+var trap_drag: float = 2.0
+var trap_stop_speed: float = 6.0
+
 ## true = nur "drehen, keine Animation": der BoidWorld setzt dann direkt die Rotation
 ## (schneller Pfad, spart pro Boid und Frame einen GDScript-Aufruf).
 var simple_visual: bool = true
@@ -57,6 +63,15 @@ func apply_swarm_color(color: Color) -> void:
 func reset_visual() -> void:
 	_heading = velocity.angle()
 	update_visual(0.0, 1.0)
+	
+func trap(zone: BoidZone, drag: float, stop_speed: float) -> void:
+	if trapped or not alive:
+		return
+	trapped = true
+	trap_zone = zone
+	trap_drag = drag
+	trap_stop_speed = stop_speed
+	trap_inside_position = position
 
 
 ## Pro Frame vom BoidWorld aufgerufen. turn_t = Glättung der Drehung (0..1).
@@ -108,3 +123,13 @@ func kill() -> void:
 		return
 	alive = false
 	died.emit(self)
+	
+
+
+## Frees a stunned boid, e.g. when the net is cut.
+func release() -> void:
+	if not trapped:
+		return
+	trapped = false       
+	trap_zone = null 
+	velocity = Vector2.from_angle(randf() * TAU) * min_speed

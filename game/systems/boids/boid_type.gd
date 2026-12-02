@@ -60,3 +60,11 @@ enum FacingMode {
 @export_range(0.0, 100.0, 0.5, "or_greater", "suffix:/s") var courage_loss: float = 5.0
 ## Neighbours within FlockSettings.perception_radius the boid needs to gain courage.
 @export_range(0, 20) var courage_min_neighbours: int = 3
+
+@export_group("Dead")
+## Picture of a dead boid, one frame. Empty = frame 0 of texture, drawn upside down.
+@export var dead_texture: Texture2D
+## Colour a dead boid is drawn with.
+@export var dead_tint: Color = Color(0.55, 0.55, 0.6)
+## How fast a dead boid sinks to the floor.
+@export_range(1.0, 500.0, 1.0, "or_greater", "suffix:px/s") var sink_speed: float = 60.0

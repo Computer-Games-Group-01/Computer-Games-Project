@@ -9,12 +9,15 @@ extends Node2D
 ##   3. flocking rules for every boid, spread over worker threads
 ##   4. every group_update_interval seconds: recompute the groups ([BoidGroups])
 ##   5. per boid on the main thread: courage, zones, steering, move, collide
-##   6. draw ([BoidRenderer])
+##   6. let dead boids sink, only while one is still sinking
+##   7. draw ([BoidRenderer])
 ##
 ## BoidWorld stays at (0, 0), so boid positions are world positions.
 
 ## Boids were rescued, e.g. by a RescueZone. They disappear at the start of the next frame.
 signal boids_rescued(count: int)
+## Boids died, e.g. eaten or swallowed. They leave the simulation at once.
+signal boids_died(count: int)
 
 ## Global group (Project Settings > Globals > Groups) of everything that needs the simulation.
 ## World calls setup(boid_world: BoidWorld) on its members after loading a level.
@@ -77,6 +80,19 @@ var _fx_target := PackedVector2Array()
 var _fx_flags := PackedInt32Array()
 var _fx_color := PackedColorArray()
 
+# --- Dead boids, one row each. They are not simulated: they sink to their floor and lie still
+# --- until clear(). See FlockSettings.corpses_enabled.
+var _corpse_type := PackedInt32Array()
+var _corpse_pos := PackedVector2Array()
+## Swimming direction at death, so the dead boid faces the same side.
+var _corpse_heading := PackedFloat32Array()
+## Height (y) at which the dead boid comes to rest.
+var _corpse_floor := PackedFloat32Array()
+## Dead boids still sinking.
+var _sinking: int = 0
+## true = the renderer draws the dead boids again this frame.
+var _corpses_changed: bool = false
+
 ## Kinds of boid in this level with their flocking scales and courage rules, by type index.
 var _types: Array[BoidType] = []
 var _type_sep := PackedFloat32Array()
@@ -87,6 +103,7 @@ var _type_courage_max := PackedFloat32Array()
 var _type_courage_gain := PackedFloat32Array()
 var _type_courage_loss := PackedFloat32Array()
 var _type_courage_min := PackedInt32Array()
+var _type_sink := PackedFloat32Array()
 
 var _next_id: int = 1
 var _index_of: Dictionary[int, int] = {}
@@ -115,6 +132,8 @@ var _max_force: float = 0.0
 var _stride: int = 1
 
 @onready var _renderer: BoidRenderer = %Renderer
+## Finds the floor below a boid that died. Set mask and length in boid_world.tscn.
+@onready var _floor_ray: RayCast2D = %FloorRay
 
 
 func _ready() -> void:
@@ -205,10 +224,17 @@ func rescue(indices: PackedInt32Array) -> void:
 		boids_rescued.emit(count)
 
 
-## Kills boids without counting them as rescued.
+## Kills boids. They count for the round via [signal boids_died] and, with
+## [member FlockSettings.corpses_enabled], sink to the floor below them.
 func kill(indices: PackedInt32Array) -> void:
+	var count := 0
 	for i in indices:
-		_mark_removed(i)
+		if _mark_removed(i):
+			count += 1
+			if settings.corpses_enabled:
+				_add_corpse(i)
+	if count > 0:
+		boids_died.emit(count)
 
 
 ## Living boids. Boids killed or rescued this frame no longer count,
@@ -217,9 +243,15 @@ func boid_count() -> int:
 	return _n - _removed.size()
 
 
-## Removes all boids and groups, e.g. when the level changes.
+## Removes all boids, dead boids and groups, e.g. when the level changes.
 func clear() -> void:
 	_resize(0)
+	_corpse_type.clear()
+	_corpse_pos.clear()
+	_corpse_heading.clear()
+	_corpse_floor.clear()
+	_sinking = 0
+	_corpses_changed = true
 	_removed.clear()
 	_index_of.clear()
 	_effects.clear()
@@ -232,6 +264,7 @@ func clear() -> void:
 	_type_courage_gain.clear()
 	_type_courage_loss.clear()
 	_type_courage_min.clear()
+	_type_sink.clear()
 	_groups = BoidGroups.new()
 	selected_group = 0
 	_group_timer = 0.0
@@ -390,7 +423,11 @@ func _process(delta: float) -> void:
 	_compute_flock_rules()
 	_update_groups(delta)
 	_move(delta)
+	_sink_corpses(delta)
 	_renderer.draw_boids(_types, _type, _pos, _heading, _anim, _tint, _alive, _n)
+	if _corpses_changed:
+		_corpses_changed = false
+		_renderer.draw_corpses(_types, _corpse_type, _corpse_pos, _corpse_heading)
 	queue_redraw()
 
 
@@ -647,6 +684,22 @@ func _move(delta: float) -> void:
 		_heading[i] = lerp_angle(_heading[i], v.angle(), turn_t)
 
 
+## Lets dead boids sink towards their floor. Costs nothing once all of them lie still.
+func _sink_corpses(delta: float) -> void:
+	if _sinking == 0:
+		return
+	for k in _corpse_pos.size():
+		var p := _corpse_pos[k]
+		var rest := _corpse_floor[k]
+		if p.y >= rest:
+			continue
+		p.y = minf(p.y + _type_sink[_corpse_type[k]] * delta, rest)
+		_corpse_pos[k] = p
+		if p.y >= rest:
+			_sinking -= 1
+	_corpses_changed = true
+
+
 ## Acceleration from the steering of the boid's newest steering effect.
 func _steer_force(i: int, p: Vector2, v: Vector2) -> Vector2:
 	match _fx_steer[i]:
@@ -687,6 +740,45 @@ func _mark_removed(i: int) -> bool:
 	return true
 
 
+## Leaves a dead boid where boid [param i] died. It sinks until it lies on the floor below.
+func _add_corpse(i: int) -> void:
+	var t := _type[i]
+	var p := _pos[i]
+	var rest := _floor_below(p) - BoidRenderer.dead_frame_size(_types[t]).y * 0.5
+	_corpse_type.append(t)
+	_corpse_pos.append(p)
+	_corpse_heading.append(_heading[i])
+	_corpse_floor.append(maxf(rest, p.y))
+	if rest > p.y:
+		_sinking += 1
+	_corpses_changed = true
+
+
+## Height of the floor below [param p]: the highest of the FloorRay's first hit (physics
+## bodies, e.g. a TileMap) and the solid zones below (e.g. the rocks of a PixelMapObstacle),
+## else the bottom of [member world_rect]. Runs once per dead boid, never while it sinks.
+func _floor_below(p: Vector2) -> float:
+	var y := world_rect.end.y
+	_floor_ray.position = p
+	_floor_ray.force_raycast_update()
+	if _floor_ray.is_colliding():
+		y = minf(_floor_ray.get_collision_point().y, y)
+	# TODO(tilemap): Temporary. The rocks have no physics bodies yet, so the FloorRay cannot
+	# hit them and the solid zones report their own surface instead. Once the TileMap with a
+	# physics layer (branch feature/tilemap) is the ground, remove this loop together with
+	# BoidZone.floor_below() and Obstacle.floor_below(); the FloorRay alone then finds the
+	# floor. Keep them only if levels still use CircleObstacle or RectObstacle as ground.
+	for zone in _zones:
+		if not zone.enabled or not zone.solid:
+			continue
+		var reach := zone.get_reach()
+		var c := zone.global_position
+		if absf(c.x - p.x) > reach or c.y + reach < p.y:
+			continue  # the zone does not reach below p
+		y = minf(zone.floor_below(p, y), y)
+	return y
+
+
 func _fill_view(i: int) -> void:
 	_view.index = i
 	_view.id = _ids[i]
@@ -713,6 +805,7 @@ func _type_index(type: BoidType) -> int:
 	_type_courage_gain.append(type.courage_gain)
 	_type_courage_loss.append(type.courage_loss)
 	_type_courage_min.append(type.courage_min_neighbours)
+	_type_sink.append(type.sink_speed)
 	return _types.size() - 1
 
 

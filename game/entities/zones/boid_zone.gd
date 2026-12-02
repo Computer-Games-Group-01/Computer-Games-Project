@@ -47,6 +47,13 @@ func get_reach() -> float:
 	return 0.0
 
 
+## Height (y) of this zone's surface straight below [param from], or [param max_y] if there is
+## none above it. BoidWorld asks solid zones once per dead boid, to find where it comes to rest.
+## TODO(tilemap): Temporary, remove with the TileMap; see BoidWorld._floor_below().
+func floor_below(_from: Vector2, max_y: float) -> float:
+	return max_y
+
+
 ## Welteinheiten pro Bildschirm-Pixel (für zoom-unabhängige Linienbreiten).
 func screen_px() -> float:
 	return 1.0 / maxf(get_canvas_transform().get_scale().x, 0.001)

@@ -9,7 +9,11 @@ extends RefCounted
 var level_info: LevelInfo
 var total: int = 0
 var rescued: int = 0
+## Boids that died in this round, e.g. eaten or swallowed.
+var died: int = 0
 var required: int = 0
+## Living boids not rescued (yet). When the round ends they count as lost
+## ("verloren/vergessen"), boids caught in a net too.
 var remaining: int = 0
 var finished: bool = false
 var success: bool = false
@@ -28,5 +32,6 @@ func uses_of(item_id: StringName) -> int:
 ## One line for the output, e.g. for playtests.
 func _to_string() -> String:
 	var level_name := level_info.display_name if level_info != null else "?"
-	return "%s: %s, %d / %d rescued (goal %d), %.1f s, usage %s" % [level_name,
-			"won" if success else "lost", rescued, total, required, duration, item_usage]
+	return "%s: %s, %d / %d rescued (goal %d), %d died, %d lost/forgotten, %.1f s, usage %s" % [
+			level_name, "won" if success else "lost", rescued, total, required, died, remaining,
+			duration, item_usage]

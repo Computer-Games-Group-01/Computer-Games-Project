@@ -16,6 +16,7 @@ var _required_reached := false
 func _ready() -> void:
 	Events.item_used.connect(_on_item_used)
 	boid_world.boids_rescued.connect(_on_boids_rescued)
+	boid_world.boids_died.connect(_on_boids_died)
 	set_process(false)
 
 
@@ -54,6 +55,12 @@ func _on_boids_rescued(count: int) -> void:
 	if _result.finished:
 		return
 	_result.rescued += count
+
+
+func _on_boids_died(count: int) -> void:
+	if _result.finished:
+		return
+	_result.died += count
 
 
 func _on_item_used(item_id: StringName) -> void:

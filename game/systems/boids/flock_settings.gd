@@ -50,3 +50,8 @@ extends Resource
 @export_range(1, 100, 1, "or_greater") var selectable_min_size: int = 8
 ## How often the groups are recomputed. Lower = splits and merges show up sooner, costs more.
 @export_range(0.05, 2.0, 0.05, "suffix:s") var group_update_interval: float = 0.2
+
+@export_group("Tote Boids")
+## Dead boids sink to the floor and lie there until the level ends.
+## Off = they disappear at once, as before.
+@export var corpses_enabled: bool = true

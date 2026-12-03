@@ -25,13 +25,14 @@ Alles liegt in `game/systems/boids/`:
 - **Ändern:** `kill(indices)`, `rescue(indices)`, `apply_effect(i, effect, target)`, `apply_effect_to_group(group, effect, target)`, `remove_effect(i, effect_id)`
 - **Gruppen:** `selected_group`, `select_next_group()`, `group_ids()`, `group_size()`, `group_center()`, `group_velocity()`, `group_radius()`, `group_color()`, `group_courage()`
 - **Signale:** `boids_rescued(count)`, `boids_died(count)`
+- **Debug:** `reload_settings()`, `types()`, `velocity_of(i)`, `corpse_count()`, `describe(i)`, `profile_usec` (siehe `Debug_Mode.md`)
 
 Wichtig:
 
 - Ein Index gilt nur im selben Frame, danach wird umsortiert. Wer einen Boid über Frames verfolgt, speichert `id_of(i)` und holt den Index mit `index_of(id)` (Beispiel: `net_obstacle.gd`).
 - Die `Boid`-Ansicht in Zonen nie speichern, sie wird für jeden Boid wiederverwendet.
 - `BoidWorld` liegt bei (0, 0), Boid-Positionen sind Weltkoordinaten.
-- Schwarmgewichte, Feldstärke, Mut und Sinktempo einer `BoidType` liest die Simulation beim ersten Spawn dieser Art, Tempo beim Spawn jedes Boids. Werte aus `BoidEffect` liest sie, wenn ein Effekt beginnt oder endet. Änderungen an den `.tres` während des Spiels wirken erst danach.
+- Schwarmgewichte, Feldstärke, Mut und Sinktempo einer `BoidType` liest die Simulation beim ersten Spawn dieser Art, Tempo beim Spawn jedes Boids. Werte aus `BoidEffect` liest sie, wenn ein Effekt beginnt oder endet. Änderungen an den `.tres` während des Spiels wirken erst danach, außer man ruft `reload_settings()` auf (macht der Debug-Modus).
 
 ## Rezepte
 

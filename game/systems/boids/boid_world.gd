@@ -24,6 +24,10 @@ signal boids_died(count: int)
 const USERS_GROUP := &"uses_boids"
 ## Boids per worker-thread task.
 const CHUNK := 32
+## Steps of _process() measured in profile_usec, in this order. Shown by the debug mode.
+const PROFILE_STEPS: Array[String] = [
+	"Cleanup", "Grid", "Flocking", "Groups", "Movement", "Dead boids", "Drawing",
+]
 ## Bits in _fx_flags above the Perceiver bits of BoidEffect.hidden_from.
 const FLAG_LURE := 1 << 8
 const FLAG_FROZEN := 1 << 9
@@ -41,6 +45,9 @@ var world_rect: Rect2 = Rect2(0, 0, 6400, 3600)
 ## Group the player has selected (Tab). 0 = none.
 var selected_group: int = 0
 var debug_draw: bool = false
+## Microseconds each step of the last frame took, by PROFILE_STEPS. Costs a few clock reads
+## per frame; read by the debug mode and the Monitors tab of the editor's debugger.
+var profile_usec := PackedInt64Array()
 
 # --- One row per boid. Rows are swapped on removal, so an index is only valid within a frame;
 # --- the id stays.
@@ -58,6 +65,8 @@ var _acc := PackedVector2Array()
 var _heading := PackedFloat32Array()
 var _anim := PackedFloat32Array()
 var _max_speed := PackedFloat32Array()
+## Random factor of the top speed, rolled at spawn. reload_settings() keeps it.
+var _speed_roll := PackedFloat32Array()
 var _min_speed := PackedFloat32Array()
 var _gid := PackedInt32Array()
 ## Courage, 0 to BoidType.courage_max.
@@ -138,6 +147,7 @@ var _stride: int = 1
 
 func _ready() -> void:
 	transform = Transform2D.IDENTITY
+	profile_usec.resize(PROFILE_STEPS.size())
 	if settings == null:
 		settings = FlockSettings.new()
 
@@ -157,8 +167,8 @@ func spawn(center: Vector2, count: int, spawn_radius: float, type: BoidType = nu
 	var first := _n
 	_resize(_n + count)
 	for i in range(first, _n):
-		var top := settings.max_speed * type.speed_scale \
-				* randf_range(1.0 - type.speed_jitter, 1.0 + type.speed_jitter)
+		var roll := randf_range(1.0 - type.speed_jitter, 1.0 + type.speed_jitter)
+		var top := settings.max_speed * type.speed_scale * roll
 		var low := settings.min_speed * type.speed_scale
 		var v := Vector2.from_angle(heading + randf_range(-0.6, 0.6)) * randf_range(low, top)
 		_ids[i] = _next_id
@@ -172,6 +182,7 @@ func spawn(center: Vector2, count: int, spawn_radius: float, type: BoidType = nu
 		_heading[i] = v.angle()
 		_anim[i] = randf() * 10.0
 		_max_speed[i] = top
+		_speed_roll[i] = roll
 		_min_speed[i] = low
 		_gid[i] = group
 		_courage[i] = 0.0
@@ -224,6 +235,11 @@ func position_of(index: int) -> Vector2:
 	return _pos[index]
 
 
+## Velocity of a boid returned by query_circle().
+func velocity_of(index: int) -> Vector2:
+	return _vel[index]
+
+
 ## Id of a boid returned by query_circle(). Stays the same as long as the boid lives.
 func id_of(index: int) -> int:
 	return _ids[index]
@@ -261,6 +277,46 @@ func kill(indices: PackedInt32Array) -> void:
 ## even though they are removed only at the start of the next frame.
 func boid_count() -> int:
 	return _n - _removed.size()
+
+
+## Dead boids lying or sinking in the level.
+func corpse_count() -> int:
+	return _corpse_pos.size()
+
+
+## Kinds of boid spawned so far in this level.
+func types() -> Array[BoidType]:
+	var list: Array[BoidType] = []
+	list.assign(_types)
+	return list
+
+
+## Reads [member settings] and every spawned [BoidType] again, e.g. after changing them while
+## the game runs (debug mode). Living boids get the new speeds and keep their random spread.
+func reload_settings() -> void:
+	_read_types()
+	for i in _n:
+		var type := _types[_type[i]]
+		_max_speed[i] = settings.max_speed * type.speed_scale * _speed_roll[i]
+		_min_speed[i] = settings.min_speed * type.speed_scale
+		_update_tint(i)
+
+
+## Values of one boid for debug views, by label.
+func describe(index: int) -> Dictionary:
+	var effects := PackedStringArray()
+	for active: ActiveEffect in _effects.get(_ids[index], []):
+		effects.append(String(active.effect.id))
+	var t := _type[index]
+	return {
+		"Boid": "#%d (%s)" % [_ids[index], _types[t].id],
+		"Group": _gid[index],
+		"Speed": "%d / %d px/s" % [roundi(_vel[index].length()),
+				roundi(_max_speed[index] * _fx_speed[index])],
+		"Courage": "%d / %d" % [roundi(_courage[index]), roundi(_type_courage_max[t])],
+		"Neighbours": _mates[index],
+		"Effects": ", ".join(effects) if not effects.is_empty() else "-",
+	}
 
 
 ## Removes all boids, dead boids and groups, e.g. when the level changes.
@@ -436,19 +492,34 @@ func group_color(group: int) -> Color:
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
+	var t := Time.get_ticks_usec()
 	_purge_removed()
 	_tick_effects(delta)
 	_frame += 1
+	t = _lap(0, t)
 	_grid.rebuild(_pos, world_rect, settings.perception_radius)
+	t = _lap(1, t)
 	_compute_flock_rules()
+	t = _lap(2, t)
 	_update_groups(delta)
+	t = _lap(3, t)
 	_move(delta)
+	t = _lap(4, t)
 	_sink_corpses(delta)
+	t = _lap(5, t)
 	_renderer.draw_boids(_types, _type, _pos, _heading, _anim, _tint, _alive, _n)
 	if _corpses_changed:
 		_corpses_changed = false
 		_renderer.draw_corpses(_types, _corpse_type, _corpse_pos, _corpse_heading)
+	_lap(6, t)
 	queue_redraw()
+
+
+## Stores the time since [param start] as step [param step] of profile_usec and returns now.
+func _lap(step: int, start: int) -> int:
+	var now := Time.get_ticks_usec()
+	profile_usec[step] = now - start
+	return now
 
 
 ## Removes the rows marked in kill() and rescue(), highest index first, by moving the last
@@ -814,19 +885,37 @@ func _fill_view(i: int) -> void:
 ## first use.
 func _type_index(type: BoidType) -> int:
 	var t := _types.find(type)
-	if t >= 0:
-		return t
-	_types.append(type)
-	_type_sep.append(type.separation_scale)
-	_type_ali.append(type.alignment_scale)
-	_type_coh.append(type.cohesion_scale)
-	_type_field.append(type.field_scale)
-	_type_courage_max.append(type.courage_max)
-	_type_courage_gain.append(type.courage_gain)
-	_type_courage_loss.append(type.courage_loss)
-	_type_courage_min.append(type.courage_min_neighbours)
-	_type_sink.append(type.sink_speed)
-	return _types.size() - 1
+	if t < 0:
+		_types.append(type)
+		_read_types()
+		t = _types.size() - 1
+	return t
+
+
+## Copies the flocking scales, courage rules and sink speed of every type into the arrays the
+## simulation reads.
+func _read_types() -> void:
+	var count := _types.size()
+	_type_sep.resize(count)
+	_type_ali.resize(count)
+	_type_coh.resize(count)
+	_type_field.resize(count)
+	_type_courage_max.resize(count)
+	_type_courage_gain.resize(count)
+	_type_courage_loss.resize(count)
+	_type_courage_min.resize(count)
+	_type_sink.resize(count)
+	for t in count:
+		var type := _types[t]
+		_type_sep[t] = type.separation_scale
+		_type_ali[t] = type.alignment_scale
+		_type_coh[t] = type.cohesion_scale
+		_type_field[t] = type.field_scale
+		_type_courage_max[t] = type.courage_max
+		_type_courage_gain[t] = type.courage_gain
+		_type_courage_loss[t] = type.courage_loss
+		_type_courage_min[t] = type.courage_min_neighbours
+		_type_sink[t] = type.sink_speed
 
 
 func _resize(n: int) -> void:
@@ -840,6 +929,7 @@ func _resize(n: int) -> void:
 	_heading.resize(n)
 	_anim.resize(n)
 	_max_speed.resize(n)
+	_speed_roll.resize(n)
 	_min_speed.resize(n)
 	_gid.resize(n)
 	_courage.resize(n)
@@ -869,6 +959,7 @@ func _copy_row(from: int, to: int) -> void:
 	_heading[to] = _heading[from]
 	_anim[to] = _anim[from]
 	_max_speed[to] = _max_speed[from]
+	_speed_roll[to] = _speed_roll[from]
 	_min_speed[to] = _min_speed[from]
 	_gid[to] = _gid[from]
 	_courage[to] = _courage[from]

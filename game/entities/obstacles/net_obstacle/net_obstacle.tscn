@@ -2,10 +2,12 @@
 
 [ext_resource type="Script" uid="uid://ml0s37lubr1" path="res://entities/obstacles/net_obstacle/net_obstacle.gd" id="1_7cw8l"]
 [ext_resource type="Texture2D" uid="uid://bwprokmdraqll" path="res://assets/obstacles/net(brown).png" id="1_x46sp"]
+[ext_resource type="Resource" uid="uid://vxurx4ghcrqj" path="res://systems/boids/effects/net_trap.tres" id="2_slhev"]
 
 [node name="NetObstacle" type="Node2D" unique_id=2022903663]
 z_index = 2
 script = ExtResource("1_7cw8l")
+trap_effect = ExtResource("2_slhev")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=2105487938]
 texture = ExtResource("1_x46sp")

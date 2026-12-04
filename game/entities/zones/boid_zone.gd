@@ -7,8 +7,6 @@ extends Node2D
 ## get_force_on() every frame for boids within reach, and constrain() as well
 ## for solid zones. Subclasses override get_force_on() and get_reach().
 
-## Affect only this swarm (null = all swarms).
-var target_swarm: Swarm = null
 ## Switches the zone on and off, e.g. from switches in puzzles.
 var enabled: bool = true
 ## true = the BoidWorld calls constrain() after every move (hard collision).
@@ -49,8 +47,11 @@ func get_reach() -> float:
 	return 0.0
 
 
-func affects(boid: Boid) -> bool:
-	return enabled and (target_swarm == null or boid.swarm == target_swarm)
+## Height (y) of this zone's surface straight below [param from], or [param max_y] if there is
+## none above it. BoidWorld asks solid zones once per dead boid, to find where it comes to rest.
+## TODO(tilemap): Temporary, remove with the TileMap; see BoidWorld._floor_below().
+func floor_below(_from: Vector2, max_y: float) -> float:
+	return max_y
 
 
 ## World units per screen pixel (for zoom-independent line widths).

@@ -9,7 +9,7 @@ extends Node2D
 ##   Shift + mouse wheel   next/previous ability
 ##   1, 2, … or a click    select that ability (Input Map: ability_1, ability_2, …)
 ##   X, C, V or a click    use that item (Input Map: item_1, item_2, …)
-##   F3                    BoidWorld debug overlay
+##   F3                    debug mode (autoload Debug, res://debug/)
 ##   F4                    add the debug items (debug builds only)
 ##
 ## Abilities are the field types and always available. Items are collected and sit in the
@@ -72,8 +72,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_step_ability(1)
 	elif event.is_action_pressed(InputActions.ABILITY_PREVIOUS):
 		_step_ability(-1)
-	elif event.is_action_pressed(InputActions.DEBUG_OVERLAY):
-		boid_world.debug_draw = not boid_world.debug_draw
 	elif event.is_action_pressed(InputActions.DEBUG_GIVE_ITEMS) and OS.is_debug_build():
 		_give_debug_items()
 	elif event.is_pressed() and not event.is_echo():

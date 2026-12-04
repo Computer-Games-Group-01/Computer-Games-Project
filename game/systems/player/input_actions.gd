@@ -22,6 +22,9 @@ const ROUND_FINISH := &"round_finish"
 const ABILITY_NEXT := &"ability_next"
 const ABILITY_PREVIOUS := &"ability_previous"
 const DEBUG_GIVE_ITEMS := &"debug_give_items"
+const DEBUG_PAUSE := &"debug_pause"
+const DEBUG_STEP := &"debug_step"
+const DEBUG_PICK := &"debug_pick"
 
 
 ## Action that selects ability slot [param index] (0 = first slot): &"ability_1", &"ability_2", …

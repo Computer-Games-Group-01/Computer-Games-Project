@@ -1,17 +1,29 @@
 [gd_scene format=3 uid="uid://wapnw3gtnulp"]
 
 [ext_resource type="Script" uid="uid://ct23naq7mk08i" path="res://systems/boids/boid_world.gd" id="1_mgr"]
-[ext_resource type="PackedScene" uid="uid://b7o1dxv06unwr" path="res://systems/boids/boid.tscn" id="2_boid"]
+[ext_resource type="Resource" uid="uid://b4y5s7406hodr" path="res://systems/boids/types/fish.tres" id="3_c4vky"]
 [ext_resource type="Resource" uid="uid://bi68opudlh5rh" path="res://systems/boids/settings/default_flock_settings.tres" id="3_settings"]
+[ext_resource type="Script" uid="uid://dmnjwub7r5fbm" path="res://systems/boids/boid_renderer.gd" id="4_5u1wv"]
+[ext_resource type="Shader" uid="uid://cvdkvkbsvt3ha" path="res://systems/boids/boid.gdshader" id="5_vslp1"]
 
 [node name="BoidWorld" type="Node2D" unique_id=1882724438]
 z_index = 3
 script = ExtResource("1_mgr")
 settings = ExtResource("3_settings")
-boid_scene = ExtResource("2_boid")
+default_type = ExtResource("3_c4vky")
 
 [node name="StatsTimer" type="Timer" parent="." unique_id=1237543566]
 wait_time = 0.2
 autostart = true
+
+[node name="Renderer" type="Node2D" parent="." unique_id=1409135961]
+unique_name_in_owner = true
+script = ExtResource("4_5u1wv")
+shader = ExtResource("5_vslp1")
+
+[node name="FloorRay" type="RayCast2D" parent="." unique_id=486647479]
+unique_name_in_owner = true
+enabled = false
+target_position = Vector2(0, 10000)
 
 [connection signal="timeout" from="StatsTimer" to="." method="_on_stats_timer_timeout"]

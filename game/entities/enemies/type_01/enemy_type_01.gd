@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 		_debug_drawn = dbg
 		queue_redraw()
 	if boids != null:
-		boids.kill(boids.query_circle(global_position, kill_radius))
+		boids.kill(boids.query_circle(global_position, kill_radius, BoidEffect.Perceiver.ENEMIES))
 	var prey := _nearest_boid()
 	if prey >= 0:
 		global_position = global_position.move_toward(boids.position_of(prey), chase_speed * delta)
@@ -91,18 +91,12 @@ func get_force_on(boid: Boid) -> Vector2:
 	return away / d * scare_strength * (1.0 - d / scare_radius)
 
 
-## Index of the nearest boid in sight, -1 = none.
+## Index of the boid to chase: a lure first, else the nearest boid in sight. -1 = none.
+## Boids hidden from enemies (e.g. a ghost effect) are not seen.
 func _nearest_boid() -> int:
 	if boids == null or sight_range <= 0.0:
 		return -1
-	var best := -1
-	var best_d := INF
-	for i in boids.query_circle(global_position, sight_range):
-		var d := boids.position_of(i).distance_squared_to(global_position)
-		if d < best_d:
-			best_d = d
-			best = i
-	return best
+	return boids.nearest(global_position, sight_range, BoidEffect.Perceiver.ENEMIES)
 
 
 ## Faces the visual in the direction of the last frame's movement.

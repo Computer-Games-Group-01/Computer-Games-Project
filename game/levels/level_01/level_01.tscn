@@ -50,9 +50,11 @@ pixel_scale = 5.0
 [node name="SpawnZone" parent="Spawns" parent_id_path=PackedInt32Array(2054372065) index="0" unique_id=1756997800 instance=ExtResource("7_ng00s")]
 position = Vector2(449, 2935)
 gizmo_extents = 13.2
+boid_count = 100
 
 [node name="SpawnZone2" parent="Spawns" parent_id_path=PackedInt32Array(2054372065) index="1" unique_id=463876618 instance=ExtResource("7_ng00s")]
 position = Vector2(483, 1449)
+boid_count = 100
 
 [node name="RescueZone" parent="Goals" parent_id_path=PackedInt32Array(1485793609) index="0" unique_id=850718578 instance=ExtResource("12_ng00s")]
 position = Vector2(1576, 1930)
@@ -74,6 +76,10 @@ z_index = 0
 z_index = 0
 
 [node name="EnemyType01" parent="Enemies" index="0" unique_id=1437521892 instance=ExtResource("14_cfw67")]
+position = Vector2(1471, 3302)
+
+[node name="EnemyType02" parent="Enemies" index="1" unique_id=2067685664 instance=ExtResource("14_cfw67")]
+position = Vector2(2324, 990)
 
 [node name="PinkFish" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="0" unique_id=852699925]
 position = Vector2(793.99994, 242)

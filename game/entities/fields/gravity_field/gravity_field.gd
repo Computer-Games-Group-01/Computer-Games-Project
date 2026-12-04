@@ -106,7 +106,7 @@ func spawn_alpha() -> float:
 
 ## Raw acceleration of this field type, before fade-in and decay. Override in subclasses.
 func _compute_force(boid: Boid) -> Vector2:
-	var offset := global_position - boid.global_position
+	var offset := global_position - boid.position
 	var dist := offset.length()
 	if dist >= radius or dist < 0.001:
 		return Vector2.ZERO

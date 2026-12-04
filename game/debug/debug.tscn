@@ -1,0 +1,182 @@
+[gd_scene format=3 uid="uid://bv1gglmqchhxv"]
+
+[ext_resource type="Script" uid="uid://c70b3pk801q4f" path="res://debug/debug.gd" id="1_debug"]
+[ext_resource type="Script" uid="uid://ive38kf73r7m" path="res://debug/debug_perf.gd" id="2_perf"]
+[ext_resource type="Script" uid="uid://qmjhdpevmonk" path="res://debug/debug_world_overlay.gd" id="3_overlay"]
+[ext_resource type="Script" uid="uid://cow8nv8qub1cu" path="res://debug/debug_tuning_panel.gd" id="4_tuning"]
+[ext_resource type="Script" uid="uid://mr0oscfq4qrx" path="res://debug/debug_perf_panel.gd" id="5_perf_panel"]
+[ext_resource type="Script" uid="uid://bmw4ndtwie1p2" path="res://debug/debug_graph.gd" id="6_graph"]
+
+[sub_resource type="SystemFont" id="SystemFont_mono"]
+font_names = PackedStringArray("Consolas", "Cascadia Mono", "DejaVu Sans Mono", "Monospace")
+
+[sub_resource type="SystemFont" id="SystemFont_bold"]
+font_names = PackedStringArray("Consolas", "Cascadia Mono", "DejaVu Sans Mono", "Monospace")
+font_weight = 700
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.02, 0.03, 0.06, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.12)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="Theme" id="Theme_debug"]
+default_font = SubResource("SystemFont_mono")
+default_font_size = 13
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")
+RichTextLabel/fonts/bold_font = SubResource("SystemFont_bold")
+
+[node name="Debug" type="Node"]
+process_mode = 3
+script = ExtResource("1_debug")
+
+[node name="Perf" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_perf")
+
+[node name="WorldOverlay" type="Node2D" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 100
+script = ExtResource("3_overlay")
+
+[node name="Layer" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="Root" type="Control" parent="Layer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = SubResource("Theme_debug")
+
+[node name="Panels" type="HBoxContainer" parent="Layer/Root"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TuningPanel" type="PanelContainer" parent="Layer/Root/Panels"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(430, 0)
+layout_mode = 2
+script = ExtResource("4_tuning")
+
+[node name="Scroll" type="ScrollContainer" parent="Layer/Root/Panels/TuningPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Sections" type="VBoxContainer" parent="Layer/Root/Panels/TuningPanel/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PerfPanel" type="PanelContainer" parent="Layer/Root/Panels"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+script = ExtResource("5_perf_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Layer/Root/Panels/PerfPanel"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Summary" type="RichTextLabel" parent="Layer/Root/Panels/PerfPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(450, 0)
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="FpsGraph" type="Control" parent="Layer/Root/Panels/PerfPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6_graph")
+min_top = 75.0
+
+[node name="FrameText" type="RichTextLabel" parent="Layer/Root/Panels/PerfPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(450, 0)
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="FrameBar" type="Control" parent="Layer/Root/Panels/PerfPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6_graph")
+mode = 1
+
+[node name="SimText" type="RichTextLabel" parent="Layer/Root/Panels/PerfPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(450, 0)
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="SimBar" type="Control" parent="Layer/Root/Panels/PerfPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6_graph")
+mode = 1
+
+[node name="MoreText" type="RichTextLabel" parent="Layer/Root/Panels/PerfPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(450, 0)
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="CursorInfo" type="PanelContainer" parent="Layer/Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+
+[node name="CursorText" type="Label" parent="Layer/Root/CursorInfo"]
+unique_name_in_owner = true
+layout_mode = 2

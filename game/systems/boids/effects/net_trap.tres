@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoidEffect" format=3 uid="uid://vxurx4ghcrqj"]
+
+[ext_resource type="Script" uid="uid://ss8y2vnde6m" path="res://systems/boids/boid_effect.gd" id="1_viw6v"]
+
+[resource]
+script = ExtResource("1_viw6v")
+id = &"net_trap"
+duration = 0.0
+reapply = 2
+flocking = 0.0
+fields = 0.0
+drag = 1.8
+hidden_from = 4
+metadata/_custom_type_script = "uid://ss8y2vnde6m"

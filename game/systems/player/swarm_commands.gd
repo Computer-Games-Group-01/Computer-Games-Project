@@ -44,7 +44,7 @@ func select_next_swarm() -> void:
 func split_active_swarm() -> void:
 	var group := boid_world.selected_group
 	if group == 0 or boid_world.group_size(group) < boid_world.settings.min_split_size:
-		Events.message_posted.emit("Schwarm ist zu klein zum Teilen")
+		Events.message_posted.emit("Swarm is too small to split")
 		return
 	var center := boid_world.group_center(group)
 	var heading := boid_world.group_velocity(group)
@@ -54,7 +54,7 @@ func split_active_swarm() -> void:
 	Events.item_used.emit(ItemIds.SWARM_SPLIT)
 	_spawn_tear_field(center + axis * tear_distance, color)
 	_spawn_tear_field(center - axis * tear_distance, color)
-	Events.message_posted.emit("Schwarm #%d wird geteilt" % group)
+	Events.message_posted.emit("Splitting swarm #%d" % group)
 
 
 ## Pulls the nearest group within [member merge_distance] towards the selected one with a
@@ -63,12 +63,12 @@ func merge_nearby_swarms() -> void:
 	var group := boid_world.selected_group
 	var other := _nearest_group(group)
 	if other == 0:
-		Events.message_posted.emit("Kein Schwarm in Reichweite zum Vereinen")
+		Events.message_posted.emit("No swarm in range to merge with")
 		return
 	var middle := (boid_world.group_center(group) + boid_world.group_center(other)) * 0.5
 	Events.item_used.emit(ItemIds.SWARM_MERGE)
 	_spawn_tear_field(middle, boid_world.group_color(group))
-	Events.message_posted.emit("Schwarm #%d und #%d werden zusammengezogen" % [group, other])
+	Events.message_posted.emit("Pulling swarms #%d and #%d together" % [group, other])
 
 
 ## The selectable group nearest to [param group] within [member merge_distance]. 0 = none.

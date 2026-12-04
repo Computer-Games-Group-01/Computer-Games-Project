@@ -24,5 +24,5 @@ func bounding_radius() -> float:
 func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius, fill_color)
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 64, edge_color, 3.0, true)
-	if Engine.is_editor_hint():  # Ausweich-Zone nur im Editor andeuten
+	if Engine.is_editor_hint():  
 		draw_arc(Vector2.ZERO, radius + margin, 0.0, TAU, 64, Color(edge_color, 0.25), 2.0, true)

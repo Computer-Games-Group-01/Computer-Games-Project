@@ -1,18 +1,18 @@
 class_name BoidWorld
 extends Node2D
-## Simuliert alle Boids.
+## Simulates all boids.
 ##
-## Pro Frame:
-##   1. Boids in ein Raster (Spatial Hash) einsortieren
-##   2. für jeden Boid: Separation + Alignment + Cohesion aus den Nachbarn
-##   3. + Weltgrenzen + alle "influencers" (Gravitationsfelder usw.)
-##   4. alle Boids gemeinsam bewegen
+## Per frame:
+##   1. Sort boids into a grid (spatial hash)
+##   2. For each boid: separation + alignment + cohesion from neighbors
+##   3. + world boundaries + all "influencers" (gravity fields, etc.)
+##   4. Move all boids together
 ##
-## Der BoidWorld bleibt bei Position (0,0) – Boid-Positionen sind Weltkoordinaten.
+## BoidWorld stays at position (0, 0) – boid positions are world coordinates.
 
 ## Boids were rescued, e.g. by a RescueZone. They disappear at the start of the next frame.
 signal boids_rescued(count: int)
-## Ein Schwarm ist von selbst in mehrere Teile zerfallen (original bleibt das größte Teil).
+## A swarm split into multiple parts on its own (the original stays the largest part).
 signal swarm_fragmented(original: Swarm, new_swarms: Array[Swarm])
 
 ## Global group (Project Settings > Globals > Groups) of everything that needs the simulation.
@@ -31,8 +31,8 @@ var swarms: Array[Swarm] = []
 var active_swarm: Swarm = null
 var debug_draw: bool = false
 
-const CHUNK := 32  # so viele Boids bearbeitet ein Thread-Auftrag am Stück
-const FRAG_SLICES := 8  # die Zusammenhangs-Prüfung wird auf so viele Frames verteilt
+const CHUNK := 32  # number of boids processed in one thread task at a time
+const FRAG_SLICES := 8  # connectivity check is spread across this many frames
 
 var _all: Array[Boid] = []
 var _dead: Array[Boid] = []
@@ -41,16 +41,16 @@ var _next_swarm_id: int = 1
 var _frame: int = 0
 var _trapped := PackedByteArray()
 
-# --- Simulationsdaten als Packed-Arrays (viel schneller als Node-Eigenschaften) ---
+# --- Simulation data as packed arrays (much faster than node properties) ---
 var _n: int = 0
 var _pos := PackedVector2Array()
 var _vel := PackedVector2Array()
-var _sid := PackedInt32Array()          # Schwarm-ID je Boid
-var _acc := PackedVector2Array()        # Ergebnis der Schwarm-Regeln dieses Frames
+var _sid := PackedInt32Array()          # swarm ID per boid
+var _acc := PackedVector2Array()        # result of swarm rules for this frame
 var _boid_cell := PackedInt32Array()
-var _swarm_center := PackedVector2Array()  # Schwerpunkt je Schwarm-Slot
-# Raster per "Counting Sort": die Boids einer Zelle liegen hintereinander in _cell_items,
-# und die Zellen einer Rasterzeile liegen direkt nebeneinander -> 3 Bereiche pro Boid.
+var _swarm_center := PackedVector2Array()  # centroid per swarm slot
+# Grid via "counting sort": boids in a cell are contiguous in _cell_items,
+# and cells in a grid row are right next to each other -> 3 ranges per boid.
 var _cell_start := PackedInt32Array()
 var _cell_items := PackedInt32Array()
 var _cell_fill := PackedInt32Array()
@@ -59,7 +59,7 @@ var _rows: int = 1
 var _inv_cell: float = 1.0
 var _origin := Vector2.ZERO
 
-# Parameter-Kopien (werden von Threads gelesen)
+# Parameter copies (read by threads)
 var _perc2: float = 0.0
 var _sep_r: float = 1.0
 var _sep2: float = 0.0
@@ -71,12 +71,12 @@ var _max_force: float = 0.0
 var _stride: int = 1
 var _bond_gain: float = 0.0
 
-# --- Zerfall in Teile erkennen (Union-Find über "nahe Boids des gleichen Schwarms") ---
+# --- Detect splitting into parts (Union-Find over "nearby boids of the same swarm") ---
 var _uf := PackedInt32Array()
 var _frag_cursor: int = 0
 var _frag_n: int = -1
 var _frag_elapsed: float = 0.0
-var _frag_dirty: bool = true  # true = Prüfzyklus neu beginnen (Boids/Schwärme haben sich geändert)
+var _frag_dirty: bool = true  # true = restart check cycle (boids/swarms changed)
 var _bond_r: float = 1.0
 
 
@@ -87,10 +87,10 @@ func _ready() -> void:
 
 
 # --------------------------------------------------------------------------
-# Schwärme erzeugen / verwalten
+# Create / manage swarms
 # --------------------------------------------------------------------------
 
-## `scene` optional: andere Boid-Szene (z. B. andere Grafik für einen Gegner-Schwarm).
+## `scene` optional: different boid scene (e.g. different visual for an enemy swarm).
 func spawn_swarm(center: Vector2, count: int, spawn_radius: float, scene: PackedScene = null) -> Swarm:
 	var swarm := _create_swarm(swarm_colors[(_next_swarm_id - 1) % swarm_colors.size()])
 	var heading := randf() * TAU
@@ -101,7 +101,7 @@ func spawn_swarm(center: Vector2, count: int, spawn_radius: float, scene: Packed
 		boid.max_speed = settings.max_speed * randf_range(0.9, 1.1)
 		boid.min_speed = settings.min_speed
 		boid.velocity = Vector2.from_angle(heading + randf_range(-0.6, 0.6)) \
-				* randf_range(boid.min_speed, boid.max_speed)
+		* randf_range(boid.min_speed, boid.max_speed)
 		boid.reset_visual()
 		boid.died.connect(_on_boid_died)
 		swarm.add(boid)
@@ -111,9 +111,9 @@ func spawn_swarm(center: Vector2, count: int, spawn_radius: float, scene: Packed
 	return swarm
 
 
-## Teilt einen Schwarm exakt in zwei Hälften entlang von `axis`.
-## Rückgabe: [Hälfte auf der +axis-Seite (= der ursprüngliche Schwarm),
-##            Hälfte auf der -axis-Seite (= neuer Schwarm)]. Leer, wenn zu klein.
+## Splits a swarm into two halves along `axis`.
+## Returns: [half on the +axis side (= original swarm),
+##           half on the -axis side (= new swarm)]. Empty if too small.
 func split_swarm(swarm: Swarm, axis: Vector2) -> Array[Swarm]:
 	var result: Array[Swarm] = []
 	if swarm.size() < settings.min_split_size:
@@ -128,7 +128,7 @@ func split_swarm(swarm: Swarm, axis: Vector2) -> Array[Swarm]:
 	@warning_ignore("integer_division")
 	var half_count := sorted.size() / 2
 	for i in half_count:
-		half.add(sorted[i])  # die Boids der -axis-Seite wechseln in den neuen Schwarm
+		half.add(sorted[i])  # boids on the -axis side switch to the new swarm
 	result.append(swarm)
 	result.append(half)
 	return result
@@ -143,8 +143,8 @@ func merge_swarms(into: Swarm, other: Swarm) -> void:
 	_remove_swarm(other)
 
 
-## Vereint alle Schwärme, deren Schwerpunkte näher als `max_distance` beieinander liegen.
-## Rückgabe: Anzahl durchgeführter Vereinigungen.
+## Merges all swarms whose centroids are within `max_distance` of each other.
+## Returns: number of merges performed.
 func merge_nearby(max_distance: float) -> int:
 	var merges := 0
 	var changed := true
@@ -267,10 +267,10 @@ func _on_boid_died(boid: Boid) -> void:
 # --------------------------------------------------------------------------
 # Simulation
 # --------------------------------------------------------------------------
-# Ablauf pro Frame:
-#   1. Daten in Packed-Arrays kopieren + Raster bauen
-#   2. Schwarm-Regeln (Separation/Alignment/Cohesion) für alle Boids – ggf. auf mehreren Threads
-#   3. Pro Boid auf dem Hauptthread: Felder/Hindernisse/Gegner + Weltgrenze, bewegen, kollidieren
+# Per-frame flow:
+#   1. Copy data into packed arrays + build grid
+#   2. Swarm rules (separation/alignment/cohesion) for all boids – optionally across multiple threads
+#   3. Per boid on the main thread: fields/obstacles/enemies + world boundary, move, collide
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
@@ -383,7 +383,7 @@ func _compute_flock_rules() -> void:
 			_compute_chunk(c)
 
 
-## Läuft ggf. auf einem Worker-Thread: liest nur Arrays und schreibt nur _acc[i] des eigenen Boids.
+## Runs on a worker thread when enabled: only reads arrays and only writes _acc[i] for its own boid.
 func _compute_chunk(chunk: int) -> void:
 	var first := chunk * CHUNK
 	var last := mini(first + CHUNK, _n)
@@ -432,11 +432,11 @@ func _flock_rules(i: int) -> Vector2:
 			var d2 := off.length_squared()
 			if d2 > perc2:
 				continue
-			# Separation (von ALLEN Boids): Gewicht wächst weich von 0 am Rand auf 1 bei Berührung.
+			# Separation (from ALL boids): weight grows smoothly from 0 at the edge to 1 on contact.
 			if d2 < sep2 and d2 > 0.0001:
 				var d := sqrt(d2)
 				sep -= off * ((1.0 - d * inv_sep) / d)
-			# Alignment + Cohesion nur mit dem eigenen Schwarm.
+			# Alignment + cohesion only with the boid's own swarm.
 			if sid[j] == my_sid:
 				ali += vel[j]
 				coh += pos[j]
@@ -445,9 +445,9 @@ func _flock_rules(i: int) -> Vector2:
 	var accel := sep * _sep_gain
 	if mates > 0:
 		var inv := 1.0 / mates
-		accel += (ali * inv - vel[i]) * _ali_gain   # an mittlere Geschwindigkeit angleichen
-		accel += (coh * inv - p) * _coh_gain        # Feder zum Schwerpunkt
-	# Schwarm-Bindung: Ausreißer weit weg vom Schwerpunkt sanft zurückholen.
+		accel += (ali * inv - vel[i]) * _ali_gain   # align with average velocity
+		accel += (coh * inv - p) * _coh_gain        # spring toward centroid
+	# Swarm bond: gently pull stragglers far from the centroid back in.
 	var to_swarm: Vector2 = _swarm_center[my_sid] - p
 	var dist2 := to_swarm.length_squared()
 	if dist2 > _bond_r * _bond_r:
@@ -457,7 +457,7 @@ func _flock_rules(i: int) -> Vector2:
 
 
 func _apply_forces_and_move(delta: float) -> void:
-	# BoidZone einmal pro Frame einsammeln (Felder, schwarze Löcher, Hindernisse, Gegner …)
+	# Collect BoidZones once per frame (fields, black holes, obstacles, enemies, ...)
 	var infs: Array[BoidZone] = []
 	var ipos := PackedVector2Array()
 	var ireach2 := PackedFloat32Array()
@@ -512,7 +512,7 @@ func _apply_forces_and_move(delta: float) -> void:
 		boid.acceleration = boid.flock_accel + _boundary_force(pos) \
 				+ external.limit_length(s.max_external_force)
 
-		# Bewegen
+		# Move
 		var v := boid.velocity + boid.acceleration * delta
 		var speed := v.length()
 		if speed > boid.max_speed:
@@ -523,14 +523,14 @@ func _apply_forces_and_move(delta: float) -> void:
 		boid.velocity = v
 
 		var p := pos + v * delta
-		# harte Weltgrenze als Sicherheitsnetz
+		# hard world boundary as a safety net
 		if p.x < world_rect.position.x or p.x > world_rect.end.x:
 			boid.velocity.x = -boid.velocity.x
 		if p.y < world_rect.position.y or p.y > world_rect.end.y:
 			boid.velocity.y = -boid.velocity.y
 		boid.position = p.clamp(world_rect.position, world_rect.end)
 
-		# Harte Kollisionen (Hindernisse)
+		# Hard collisions (obstacles)
 		for k in solids:
 			if boid.position.distance_squared_to(ipos[k]) <= ireach2[k]:
 				infs[k].constrain(boid)
@@ -557,7 +557,7 @@ func _boundary_force(pos: Vector2) -> Vector2:
 
 
 # --------------------------------------------------------------------------
-# Automatisches Teilen (Schwarm zerfällt in mehrere Teile)
+# Automatic splitting (swarm breaks into multiple parts)
 # --------------------------------------------------------------------------
 
 func _update_fragmentation(delta: float) -> void:
@@ -597,7 +597,7 @@ func _update_fragmentation(delta: float) -> void:
 
 	if _frag_cursor >= _n:
 		var elapsed := _frag_elapsed
-		_frag_dirty = true  # nächster Zyklus beginnt von vorn
+		_frag_dirty = true  # next cycle starts over
 		_evaluate_fragments(elapsed)
 
 
@@ -616,11 +616,11 @@ func _uf_union(a: int, b: int) -> void:
 
 
 func _evaluate_fragments(cycle_time: float) -> void:
-	var counts := {}  # Wurzel -> Anzahl Boids des Teils
+	var counts := {}  # root -> number of boids in the fragment
 	for i in _n:
 		var r := _uf_find(i)
 		counts[r] = counts.get(r, 0) + 1
-	var roots_by_slot := {}  # Schwarm-Slot -> Wurzeln der "großen" Teile
+	var roots_by_slot := {}  # swarm slot -> roots of "large" fragments
 	for r in counts:
 		if counts[r] >= settings.fragment_min_size:
 			var slot: int = _sid[r]
@@ -655,7 +655,7 @@ func _split_into_fragments(swarm: Swarm, roots: Array, counts: Dictionary) -> vo
 	for r in roots:
 		centers[r] = centers[r] / float(counts[r])
 
-	# Größtes Teil behält den Schwarm, jedes weitere bekommt einen neuen.
+	# Largest fragment keeps the swarm, each additional one gets a new swarm.
 	var target := {}
 	var new_swarms: Array[Swarm] = []
 	for k in roots.size():
@@ -671,7 +671,7 @@ func _split_into_fragments(swarm: Swarm, roots: Array, counts: Dictionary) -> vo
 			continue
 		var r := _uf_find(i)
 		if not target.has(r):
-			# kleiner Rest: gehört zum räumlich nächsten großen Teil
+			# small remainder: belongs to the spatially nearest large fragment
 			var best: int = roots[0]
 			var best_d := INF
 			for rr in roots:
@@ -689,7 +689,7 @@ func _split_into_fragments(swarm: Swarm, roots: Array, counts: Dictionary) -> vo
 
 
 # --------------------------------------------------------------------------
-# Visualisierung (aktiver Schwarm, Debug-Overlay)
+# Visualization (active swarm, debug overlay)
 # --------------------------------------------------------------------------
 
 func _draw() -> void:
@@ -714,7 +714,7 @@ func _draw() -> void:
 		var v := swarm.average_velocity()
 		draw_line(c, c + v, swarm.color, 2.0 * px)
 
-	# Wahrnehmungs- und Separationsradius eines Beispiel-Boids
+	# Perception and separation radius of a sample boid
 	if active_swarm != null and not active_swarm.is_empty():
 		var sample := active_swarm.boids[0]
 		draw_arc(sample.position, settings.perception_radius, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 1.5 * px, true)

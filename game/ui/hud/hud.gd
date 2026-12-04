@@ -21,9 +21,6 @@ var _result := RoundResult.new()
 
 
 func _ready() -> void:
-	(%SplitButton as BaseButton).pressed.connect(split_requested.emit)
-	(%MergeButton as BaseButton).pressed.connect(merge_requested.emit)
-	(%NextButton as BaseButton).pressed.connect(next_swarm_requested.emit)
 	(%AbilityBar as SlotBar).slot_pressed.connect(ability_pressed.emit)
 	(%ItemBar as SlotBar).slot_pressed.connect(item_pressed.emit)
 	_message.modulate.a = 0.0
@@ -58,14 +55,14 @@ func _on_round_progress(result: RoundResult) -> void:
 
 
 func _update_info() -> void:
-	_info.text = "Schwärme: %d  ·  Boids: %d  ·  FPS: %d\nAktiver Schwarm: %s\nGerettet: %d / %d  (Ziel: %d)" % [
+	_info.text = "Swarms: %d  ·  Boids: %d  ·  FPS: %d\nActive Swarm: %s\nSaved: %d / %d  (Goal: %d)" % [
 			_swarm_count, _boid_count, Engine.get_frames_per_second(), _active_text,
 			_result.rescued, _result.total, _result.required]
 
 
 func _on_level_won(result: RoundResult) -> void:
-	flash("Level geschafft! %d / %d Fische gerettet (R = Neustart)" % [result.rescued, result.total])
+	flash("Level complete! %d / %d Saved fish (R = Restart)" % [result.rescued, result.total])
 
 
 func _on_level_lost(result: RoundResult) -> void:
-	flash("Zu wenige Fische gerettet (%d / %d) – R = Neustart" % [result.rescued, result.required])
+	flash("You didn't save enough fish (%d / %d) – R = Restart" % [result.rescued, result.required])

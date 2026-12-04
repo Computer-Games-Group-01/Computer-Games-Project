@@ -33,18 +33,18 @@ func _exit_tree() -> void:
 		boids = null
 
 
-## Beschleunigung (px/s²), die dieser BoidZone auf den Boid ausübt.
+## Acceleration (px/s²) that this BoidZone applies to the boid.
 func get_force_on(_boid: Boid) -> Vector2:
 	return Vector2.ZERO
 
 
-## Nur für solid-BoidZone: Boid-Position/-Geschwindigkeit nach der Bewegung korrigieren
-## (z. B. aus einem Hindernis herausschieben).
+## Only for solid BoidZones: adjust boid position/velocity after movement
+## (e.g. push out of an obstacle).
 func constrain(_boid: Boid) -> void:
 	pass
 
 
-## Maximale Entfernung, in der dieser BoidZone wirkt (schnelle Vorab-Prüfung).
+## Maximum distance at which this BoidZone takes effect (fast pre-check).
 func get_reach() -> float:
 	return 0.0
 
@@ -53,6 +53,6 @@ func affects(boid: Boid) -> bool:
 	return enabled and (target_swarm == null or boid.swarm == target_swarm)
 
 
-## Welteinheiten pro Bildschirm-Pixel (für zoom-unabhängige Linienbreiten).
+## World units per screen pixel (for zoom-independent line widths).
 func screen_px() -> float:
 	return 1.0 / maxf(get_canvas_transform().get_scale().x, 0.001)

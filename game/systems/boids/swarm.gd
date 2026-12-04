@@ -1,15 +1,15 @@
 class_name Swarm
 extends RefCounted
-## Eine Gruppe zusammengehöriger Boids. Alignment und Cohesion wirken nur
-## innerhalb eines Schwarms, Separation dagegen zwischen allen Boids.
-## Aufteilen/Vereinen bedeutet schlicht: Boids wechseln den Schwarm.
+## A group of related boids. Alignment and cohesion only apply
+## within a swarm, whereas separation applies between all boids.
+## Splitting/merging simply means: boids switch swarms.
 
 var id: int = 0
 var color: Color = Color.WHITE
 var boids: Array[Boid] = []
-## Index in BoidWorld.swarms (pro Frame neu vergeben, für schnelle Array-Zugriffe).
+## Index in BoidWorld.swarms (reassigned per frame for fast array access).
 var slot: int = 0
-## Wie lange der Schwarm schon in mehrere Teile zerfallen ist (für automatisches Teilen).
+## How long the swarm has been split into multiple parts (for automatic splitting).
 var frag_time: float = 0.0
 
 
@@ -47,7 +47,7 @@ func average_velocity() -> Vector2:
 	return sum / boids.size()
 
 
-## Größter Abstand eines Boids zum Schwerpunkt.
+## Greatest distance of any boid from the centroid.
 func radius() -> float:
 	var c := centroid()
 	var r2 := 0.0

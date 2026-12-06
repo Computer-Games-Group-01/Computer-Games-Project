@@ -20,7 +20,7 @@ extends BoidZone
 ## Effect a caught boid gets. Remove it with BoidWorld.remove_effect() to free the boid.
 @export var trap_effect: BoidEffect
 ## How much speed a boid keeps when it bumps against the inside of the box (0 = none, 1 = all).
-@export_range(0.0, 1.0, 0.05) var wall_bounce: float = 0.4
+@export_range(0.0, 1.0, 0.05) var wall_bounce: float = 1
 
 @onready var _sprite: Sprite2D = $Sprite2D
 

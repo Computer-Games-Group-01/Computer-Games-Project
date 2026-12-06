@@ -1,12 +1,13 @@
 class_name TileTerrain
 extends Node2D
 ## Terrain of a level, built with TileMapLayers.
-## Walls: every painted cell is solid. Floor: visuals only.
+## Walls: every painted cell is solid. Background: optional picture behind everything.
 ## At runtime the Walls layer is baked into an alpha image and handed to the
 ## PixelMapObstacle, so the boids' collision stays exactly as before.
 
-## Image pixels per tile edge. 80 px tile / 16 = pixel_scale 5 (like the old PNG maps).
-@export var pixels_per_tile: int = 16
+## Collision image pixels per tile edge. With the 32 px tiles of terrain_tileset.tres, 8 gives
+## 4 world px per image pixel. Higher = finer collision, but a slower bake at every level start.
+@export_range(1, 32, 1) var pixels_per_tile: int = 8
 
 @onready var walls: TileMapLayer = $Walls
 @onready var collision: PixelMapObstacle = $WallCollision
@@ -23,6 +24,7 @@ func _bake() -> void:
 	var cells := walls.get_used_cells()
 	if cells.is_empty():
 		# Old-style level (PNG obstacle of its own): this one is not needed.
+		remove_child(collision)  # leave uses_boids now, as in World.unload_level()
 		collision.queue_free()
 		return
 
@@ -43,6 +45,6 @@ func _bake() -> void:
 	collision.pixel_scale = px_size
 	collision.draw_texture = false      # the Walls layer draws itself
 	collision.background_texture = null
-	collision.global_position = rect.get_center()
+	# Image centre, not rect centre: the image is rounded up to whole pixels from rect.position.
+	collision.global_position = rect.position + Vector2(img_size) * px_size * 0.5
 	collision.map_texture = ImageTexture.create_from_image(img)   # triggers the SDF rebuild
-	

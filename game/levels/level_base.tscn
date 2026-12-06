@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://m8hlww5uhygp"]
 
 [ext_resource type="Script" uid="uid://cajksi1xc2iyr" path="res://levels/level_root.gd" id="1_hk6b7"]
-
 [ext_resource type="Texture2D" uid="uid://2yp3ubkydlw6" path="res://assets/level/fore_and_background_assets/pink_fish.png" id="2_5f4n4"]
 [ext_resource type="Texture2D" uid="uid://cudwx2tvmx4de" path="res://assets/level/fore_and_background_assets/big_fish_skeleton.png" id="2_nmr65"]
 [ext_resource type="Texture2D" uid="uid://b57l1scqp04h6" path="res://assets/level/fore_and_background_assets/sand_algae.png" id="3_twsyw"]
@@ -38,26 +37,21 @@ animations = [{
 "speed": 5.0
 }]
 
-
 [node name="LevelBase" type="Node2D" unique_id=1397165770]
 script = ExtResource("1_hk6b7")
 
 [node name="Terrain" type="Node2D" parent="." unique_id=613200611]
-
 z_index = 2
 script = ExtResource("12_da5si")
-
 pixels_per_tile = 8
 
 [node name="Background" type="Sprite2D" parent="Terrain" unique_id=283861254]
+z_index = -2
 
 [node name="Walls" type="TileMapLayer" parent="Terrain" unique_id=1669471729]
-
 tile_set = ExtResource("13_ep22m")
 
 [node name="WallCollision" parent="Terrain" unique_id=1070343 instance=ExtResource("14_ts4ud")]
-
-
 
 [node name="Spawns" type="Node2D" parent="." unique_id=2054372065]
 z_index = 5

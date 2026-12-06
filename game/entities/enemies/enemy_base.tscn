@@ -1,11 +1,13 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dstgdtr7exrka"]
 
-[ext_resource type="Script" path="res://entities/enemies/enemy.gd" id="1_enemy"]
+[ext_resource type="Script" uid="uid://carmgee5k3bq6" path="res://entities/enemies/enemy.gd" id="1_enemy"]
 
-[node name="Enemy" type="Node2D"]
+[node name="Enemy" type="Node2D" unique_id=1502824504]
 z_index = 4
 script = ExtResource("1_enemy")
+kill_offset = null
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=1992821398]
 
-[node name="Sprite" type="Sprite2D" parent="Visual"]
+[node name="Sprite" type="Sprite2D" parent="Visual" unique_id=1149984247]
+scale = Vector2(5, 5)

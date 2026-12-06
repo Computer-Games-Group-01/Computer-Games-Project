@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://u0e6qxn3h1is"]
+
+[ext_resource type="PackedScene" uid="uid://dstgdtr7exrka" path="res://entities/enemies/enemy_base.tscn" id="1_d3uwh"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_csxvn"]
+load_path = "res://.godot/imported/swordfish.png-19425dd410d49b9569129b285df83e15.ctex"
+
+[node name="Enemy" unique_id=2003222661 instance=ExtResource("1_d3uwh")]
+movement_mode = 1
+patrol_speed = 200.0
+start_facing_left = true
+path_mode = 1
+path_start = 0.06
+sight_range = 0.0
+kill_radius = 56.0
+kill_offset = Vector2(130, 10)
+scare_enabled = false
+scare_radius = 190.0
+
+[node name="Visual" parent="." index="0" unique_id=1992821398]
+scale = Vector2(-1, 1)
+
+[node name="Sprite" parent="Visual" index="0" unique_id=1149984247]
+texture = SubResource("CompressedTexture2D_csxvn")

@@ -3,13 +3,15 @@
 [ext_resource type="PackedScene" uid="uid://m8hlww5uhygp" path="res://levels/level_base.tscn" id="1_2n58o"]
 [ext_resource type="Resource" uid="uid://6egvh4jk5yit" path="res://levels/level_01/level_01.tres" id="2_thp0t"]
 [ext_resource type="PackedScene" uid="uid://cnrvx5ei7qcwg" path="res://entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn" id="3_cfw67"]
-[ext_resource type="Texture2D" uid="uid://l8l4oyhwsgh7" path="res://assets/level/map/level_01_background.png" id="3_xw3ee"]
+[ext_resource type="Texture2D" uid="uid://lw7cepwy2v8v" path="res://assets/level/map/sky_scroller.png" id="3_qu0in"]
 [ext_resource type="Texture2D" uid="uid://cfqv7l170d2a2" path="res://assets/level/map/level_01_walls.png" id="3_y72ps"]
+[ext_resource type="Texture2D" uid="uid://jkvepvrl2nbb" path="res://assets/level/map/water.png" id="4_ng00s"]
 [ext_resource type="PackedScene" uid="uid://coik4o7pf02md" path="res://entities/zones/spawn_zone/spawn_zone.tscn" id="7_ng00s"]
 [ext_resource type="PackedScene" uid="uid://qb1lqiw5mqgg" path="res://entities/obstacles/net_obstacle/net_obstacle.tscn" id="8_b3jm5"]
 [ext_resource type="Texture2D" uid="uid://x2nhsquqywbl" path="res://assets/level/fore_and_background_assets/stone_with_algae_animation.png" id="9_b3jm5"]
 [ext_resource type="Texture2D" uid="uid://7josopoaac3e" path="res://assets/obstacles/net_collisionbox.png" id="9_upmp1"]
 [ext_resource type="PackedScene" uid="uid://ddtdft4yeopcs" path="res://entities/zones/rescue_zone/rescue_zone.tscn" id="12_ng00s"]
+[ext_resource type="Texture2D" uid="uid://br2g45s8pxkuo" path="res://assets/level/fore_and_background_assets/bird_animation.png" id="13_ng00s"]
 [ext_resource type="PackedScene" uid="uid://ce2xf7cx60hjs" path="res://entities/enemies/type_01/enemy_type_01.tscn" id="14_cfw67"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_6hf62"]
@@ -34,13 +36,59 @@ animations = [{
 "speed": 5.0
 }]
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_gei2l"]
+atlas = ExtResource("13_ng00s")
+region = Rect2(0, 0, 15, 15)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vy5pf"]
+atlas = ExtResource("13_ng00s")
+region = Rect2(15, 0, 15, 15)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ls7uu"]
+atlas = ExtResource("13_ng00s")
+region = Rect2(0, 15, 15, 15)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k4ml4"]
+atlas = ExtResource("13_ng00s")
+region = Rect2(15, 15, 15, 15)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_tkjec"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gei2l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vy5pf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ls7uu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k4ml4")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}]
+
 [node name="Level01" unique_id=1397165770 instance=ExtResource("1_2n58o")]
 info = ExtResource("2_thp0t")
 
-[node name="WaterBackground" type="Sprite2D" parent="." index="0" unique_id=1705240102]
+[node name="Parallax2D" type="Parallax2D" parent="." index="0" unique_id=504755603]
+scroll_scale = Vector2(0.5, 1)
+repeat_size = Vector2(6400, 0)
+autoscroll = Vector2(50, 0)
+
+[node name="SkyBackground" type="Sprite2D" parent="Parallax2D" index="0" unique_id=986743063]
+position = Vector2(3206, 152)
+scale = Vector2(5, 5)
+texture = ExtResource("3_qu0in")
+
+[node name="WaterBackground" type="Sprite2D" parent="." index="1" unique_id=1705240102]
 position = Vector2(3198, 1802)
 scale = Vector2(5, 5)
-texture = ExtResource("3_xw3ee")
+texture = ExtResource("4_ng00s")
 
 [node name="PixelMapObstacle" parent="Terrain" parent_id_path=PackedInt32Array(613200611) index="0" unique_id=1070343 instance=ExtResource("3_cfw67")]
 position = Vector2(3198, 1802)
@@ -60,7 +108,7 @@ boid_count = 100
 position = Vector2(1576, 1930)
 pull_radius_factor = 1.5
 
-[node name="Obstacles" parent="." index="4" unique_id=562670060]
+[node name="Obstacles" parent="." index="5" unique_id=562670060]
 position = Vector2(-15, -47)
 
 [node name="NetObstacle" parent="Obstacles" index="0" unique_id=1804570342 instance=ExtResource("8_b3jm5")]
@@ -69,10 +117,10 @@ rotation = 0.63529986
 scale = Vector2(5, 5)
 box_texture = ExtResource("9_upmp1")
 
-[node name="Fields" parent="." index="5" unique_id=556887336]
+[node name="Fields" parent="." index="6" unique_id=556887336]
 z_index = 0
 
-[node name="Enemies" parent="." index="6" unique_id=1817732673]
+[node name="Enemies" parent="." index="7" unique_id=1817732673]
 z_index = 0
 
 [node name="EnemyType01" parent="Enemies" index="0" unique_id=1437521892 instance=ExtResource("14_cfw67")]
@@ -93,16 +141,41 @@ position = Vector2(426.2, 542.8)
 [node name="StoneAlgae" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="3" unique_id=655236368]
 position = Vector2(434.79996, 349.99997)
 
-[node name="StoneWithAlgaeAnimated3" type="AnimatedSprite2D" parent="BackgroundAssets/StoneAlgae" index="0" unique_id=1968579659]
-position = Vector2(91.40005, 350.80002)
-scale = Vector2(0.9999998, 0.9999998)
+[node name="StoneWithAlgaeAnimated3" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="4" unique_id=1968579659]
+position = Vector2(526.19995, 700.8)
+scale = Vector2(0.99999976, 0.99999976)
 sprite_frames = SubResource("SpriteFrames_ysnic")
 autoplay = "default"
 frame_progress = 0.6931923
 speed_scale = 0.2
 
-[node name="Bubbles" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="4" unique_id=1331747077]
+[node name="Bubbles" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="5" unique_id=1331747077]
 position = Vector2(377.19998, 97.799995)
+
+[node name="Hotairballoon" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="6" unique_id=2059297035]
+position = Vector2(583.2, 15.400001)
+
+[node name="BirdAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="7" unique_id=1075904884]
+position = Vector2(525.39996, 8.599998)
+
+[node name="BirdAnimation4" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="8" unique_id=1363542614]
+position = Vector2(313.59998, 8)
+sprite_frames = SubResource("SpriteFrames_tkjec")
+autoplay = "default"
+speed_scale = 2.0
+
+[node name="BirdAnimation3" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="9" unique_id=1305487984]
+position = Vector2(748.4, 4.8)
+sprite_frames = SubResource("SpriteFrames_tkjec")
+autoplay = "default"
+speed_scale = 2.0
+
+[node name="BirdAnimation2" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="10" unique_id=138507503]
+position = Vector2(295.4, 11)
+sprite_frames = SubResource("SpriteFrames_tkjec")
+autoplay = "default"
+frame_progress = 0.19938159
+speed_scale = 2.0
 
 [node name="BigFishSkeleton" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="0" unique_id=1074640787]
 position = Vector2(123.2, 374.59998)

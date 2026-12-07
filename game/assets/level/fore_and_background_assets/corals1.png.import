@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jemjg0axx1vu"
-path="res://.godot/imported/stone_algae.png-718110b1ab5a328585f314eec8f56749.ctex"
+uid="uid://vtf3jsd1wggf"
+path="res://.godot/imported/corals1.png-45534359fa5155283ba1ac3a4e56729f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/level/fore_and_background_assets/stone_algae.png"
-dest_files=["res://.godot/imported/stone_algae.png-718110b1ab5a328585f314eec8f56749.ctex"]
+source_file="res://assets/level/fore_and_background_assets/corals1.png"
+dest_files=["res://.godot/imported/corals1.png-45534359fa5155283ba1ac3a4e56729f.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sucrbb6d24ea"
-path="res://.godot/imported/seahorse.png-3b5d112c48f518f29c95c7a3198b1ae7.ctex"
+uid="uid://ddp6c26g3val6"
+path="res://.godot/imported/Seahorse.png-10565021e2e7aa8c24362f0a15287417.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/level/fore_and_background_assets/seahorse.png"
-dest_files=["res://.godot/imported/seahorse.png-3b5d112c48f518f29c95c7a3198b1ae7.ctex"]
+source_file="res://assets/level/fore_and_background_assets/Seahorse.png"
+dest_files=["res://.godot/imported/Seahorse.png-10565021e2e7aa8c24362f0a15287417.ctex"]
 
 [params]
 

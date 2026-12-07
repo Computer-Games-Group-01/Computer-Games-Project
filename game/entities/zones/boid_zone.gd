@@ -41,6 +41,11 @@ func get_force_on(_boid: Boid) -> Vector2:
 func constrain(_boid: Boid) -> void:
 	pass
 
+## Only for solid BoidZones: [param point] moved out of this zone, for things with a body of
+## [param radius] that are not boids, e.g. enemies. Default: unchanged (passable, like nets).
+func push_out(point: Vector2, _radius: float) -> Vector2:
+	return point
+
 
 ## Maximum distance at which this BoidZone takes effect (fast pre-check).
 func get_reach() -> float:

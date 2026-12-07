@@ -251,6 +251,19 @@ func field_force_on(view: Boid) -> Vector2:
 		total += zone.get_force_on(view)
 	return total
 
+## [param point] moved out of every enabled solid zone (walls, rocks; nets let it pass), for a
+## body of [param radius]. For things that are not boids, e.g. enemies.
+func push_out_of_solid_zones(point: Vector2, radius: float) -> Vector2:
+	var p := point
+	for zone in _zones:
+		if not zone.enabled or not zone.solid:
+			continue
+		var reach := zone.get_reach() + radius
+		if p.distance_squared_to(zone.global_position) > reach * reach:
+			continue
+		p = zone.push_out(p, radius)
+	return p
+
 ## Position of a boid returned by query_circle().
 func position_of(index: int) -> Vector2:
 	return _pos[index]

@@ -14,7 +14,7 @@ extends Node2D
 ## Adds a level, hands the simulation to all building blocks and starts the round.
 func load_level(level: LevelRoot) -> void:
 	level_slot.add_child(level)
-	boid_world.world_rect = level.get_bounds()
+	boid_world.world_rect = level.get_swim_area()
 	camera.set_bounds(level.get_bounds())
 	get_tree().call_group(BoidWorld.USERS_GROUP, &"setup", boid_world)
 	camera.focus_on(level.get_start_position())

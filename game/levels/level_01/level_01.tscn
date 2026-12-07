@@ -79,6 +79,8 @@ animations = [{
 
 [node name="Level01" unique_id=1397165770 instance=ExtResource("1_2n58o")]
 info = ExtResource("2_thp0t")
+has_water_surface = true
+water_surface_y = 180.0
 
 [node name="Parallax2D" type="Parallax2D" parent="." index="0" unique_id=504755603]
 scroll_scale = Vector2(0.5, 1)

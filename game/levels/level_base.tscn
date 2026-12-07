@@ -19,6 +19,9 @@
 [ext_resource type="Texture2D" uid="uid://vtf3jsd1wggf" path="res://assets/level/fore_and_background_assets/corals1.png" id="12_efa87"]
 [ext_resource type="Texture2D" uid="uid://mj3dquogiboe" path="res://assets/level/fore_and_background_assets/Corals2.png" id="13_1qmeu"]
 [ext_resource type="Texture2D" uid="uid://d08w6tg0nma8c" path="res://assets/level/fore_and_background_assets/key.png" id="14_gei2l"]
+[ext_resource type="Script" uid="uid://baml0gc8sax33" path="res://levels/tile_terrain.gd" id="12_da5si"]
+[ext_resource type="TileSet" uid="uid://yd2x6lg5mxho" path="res://levels/tiles/terrain_tileset.tres" id="13_ep22m"]
+[ext_resource type="PackedScene" uid="uid://cnrvx5ei7qcwg" path="res://entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn" id="14_ts4ud"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gei2l"]
 atlas = ExtResource("8_kuw7y")
@@ -67,9 +70,6 @@ animations = [{
 "name": &"new_animation",
 "speed": 5.0
 }]
-[ext_resource type="Script" uid="uid://baml0gc8sax33" path="res://levels/tile_terrain.gd" id="12_da5si"]
-[ext_resource type="TileSet" uid="uid://yd2x6lg5mxho" path="res://levels/tiles/terrain_tileset.tres" id="13_ep22m"]
-[ext_resource type="PackedScene" uid="uid://cnrvx5ei7qcwg" path="res://entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn" id="14_ts4ud"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_6hf62"]
 atlas = ExtResource("11_twsyw")

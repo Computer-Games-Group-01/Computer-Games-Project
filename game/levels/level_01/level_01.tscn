@@ -81,6 +81,8 @@ animations = [{
 
 [node name="Level01" unique_id=1397165770 instance=ExtResource("1_2n58o")]
 info = ExtResource("2_thp0t")
+has_water_surface = true
+water_surface_y = 180.0
 
 [node name="Parallax2D" type="Parallax2D" parent="." index="0" unique_id=504755603]
 scroll_scale = Vector2(0.5, 1)
@@ -108,7 +110,7 @@ gizmo_extents = 13.2
 boid_count = 100
 
 [node name="SpawnZone2" parent="Spawns" parent_id_path=PackedInt32Array(2054372065) index="1" unique_id=463876618 instance=ExtResource("7_ng00s")]
-position = Vector2(483, 1449)
+position = Vector2(1215, 389)
 boid_count = 100
 
 [node name="RescueZone" parent="Goals" parent_id_path=PackedInt32Array(1485793609) index="0" unique_id=850718578 instance=ExtResource("12_ng00s")]

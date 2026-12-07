@@ -8,15 +8,42 @@ const MAIN_SCENE := "res://main/main.tscn"
 
 ## Level data: name, scene, minimum goal.
 @export var info: LevelInfo
-## Play area in world coordinates. Camera and boids stay inside it.
+## Whole level area in world coordinates, sky included: camera limits and area of the
+## collision bake. Boids and enemies stay inside it; with [member has_water_surface] on,
+## [member water_surface_y] limits them from above instead of the top of this rect.
 @export var world_rect: Rect2 = Rect2(0, 0, 6400, 3600):
 	set(v):
 		world_rect = v
 		queue_redraw()
+		update_configuration_warnings()
+
+@export_group("Water Surface")
+## If on, boids and enemies stay below [member water_surface_y] (see [method get_swim_area]).
+## The camera still shows the whole [member world_rect], e.g. the sky above the water.
+## Off = the top of [member world_rect] is the limit.
+@export var has_water_surface: bool = false:
+	set(v):
+		has_water_surface = v
+		queue_redraw()
+		update_configuration_warnings()
+## Height (y, world coordinates) of the water surface; only used if [member has_water_surface]
+## is on. Must lie inside [member world_rect]. Boids are pushed back within
+## [member FlockSettings.boundary_margin] below it. Shown as a blue line in the editor.
+@export_range(-10000.0, 10000.0, 1.0, "or_greater", "or_less", "suffix:px")
+var water_surface_y: float = 0.0:
+	set(v):
+		water_surface_y = v
+		queue_redraw()
+		update_configuration_warnings()
+
+## Editor-only child that draws the water surface above all level content.
+## Internal and without owner, so it is hidden in the Scene dock and never saved.
+var _surface_guide: Node2D = null
 
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
+		_create_surface_guide()
 		return
 	# Started directly with F6: restart through Main so that World and HUD exist.
 	if get_tree().current_scene == self:
@@ -27,6 +54,14 @@ func _ready() -> void:
 func get_bounds() -> Rect2:
 	return world_rect
 
+## Area boids and enemies move in: [member world_rect], cut off at [member water_surface_y]
+## if [member has_water_surface] is on.
+func get_swim_area() -> Rect2:
+	if not has_water_surface:
+		return world_rect
+	var top: float = clampf(water_surface_y, world_rect.position.y, world_rect.end.y)
+	return Rect2(world_rect.position.x, top, world_rect.size.x, world_rect.end.y - top)
+
 
 ## Position of the first spawn point, for the camera at level start.
 func get_start_position() -> Vector2:
@@ -34,6 +69,31 @@ func get_start_position() -> Vector2:
 	if spawns != null and spawns.get_child_count() > 0:
 		return (spawns.get_child(0) as Node2D).global_position
 	return world_rect.get_center()
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	if has_water_surface and (water_surface_y <= world_rect.position.y or water_surface_y >= world_rect.end.y):
+		warnings.append("Water Surface Y must lie inside World Rect, otherwise it has no effect or leaves no water.")
+	return warnings
+
+func _create_surface_guide() -> void:
+	_surface_guide = Node2D.new()
+	_surface_guide.z_as_relative = false
+	_surface_guide.z_index = RenderingServer.CANVAS_ITEM_Z_MAX
+	_surface_guide.draw.connect(_draw_surface_guide)
+	add_child(_surface_guide, false, Node.INTERNAL_MODE_BACK)
+
+
+func _redraw_surface_guide() -> void:
+	if _surface_guide != null:
+		_surface_guide.queue_redraw()
+
+
+func _draw_surface_guide() -> void:
+	if not has_water_surface:
+		return
+	var swim := get_swim_area()
+	_surface_guide.draw_line(swim.position, Vector2(swim.end.x, swim.position.y), Color(0.3, 0.8, 1.0, 0.9), 6.0)
 
 
 ## Background and grid.

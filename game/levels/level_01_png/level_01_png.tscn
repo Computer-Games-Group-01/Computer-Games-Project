@@ -1,0 +1,232 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://m8hlww5uhygp" path="res://levels/level_base.tscn" id="1_2n58o"]
+[ext_resource type="Resource" path="res://levels/level_01_png/level_01_png.tres" id="2_thp0t"]
+[ext_resource type="PackedScene" uid="uid://cnrvx5ei7qcwg" path="res://entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn" id="3_cfw67"]
+[ext_resource type="Texture2D" uid="uid://lw7cepwy2v8v" path="res://assets/level/map/sky_scroller.png" id="3_qu0in"]
+[ext_resource type="Texture2D" uid="uid://cfqv7l170d2a2" path="res://assets/level/map/level_01_walls.png" id="3_y72ps"]
+[ext_resource type="Texture2D" uid="uid://jkvepvrl2nbb" path="res://assets/level/map/water.png" id="4_ng00s"]
+[ext_resource type="PackedScene" uid="uid://coik4o7pf02md" path="res://entities/zones/spawn_zone/spawn_zone.tscn" id="7_ng00s"]
+[ext_resource type="PackedScene" uid="uid://qb1lqiw5mqgg" path="res://entities/obstacles/net_obstacle/net_obstacle.tscn" id="8_b3jm5"]
+[ext_resource type="Texture2D" uid="uid://x2nhsquqywbl" path="res://assets/level/fore_and_background_assets/stone_with_algae_animation.png" id="9_b3jm5"]
+[ext_resource type="Texture2D" uid="uid://7josopoaac3e" path="res://assets/obstacles/net_collisionbox.png" id="9_upmp1"]
+[ext_resource type="PackedScene" uid="uid://u0e6qxn3h1is" path="res://entities/enemies/swordfish_enemy/swordfish_enemy.tscn" id="11_qu0in"]
+[ext_resource type="PackedScene" uid="uid://ddtdft4yeopcs" path="res://entities/zones/rescue_zone/rescue_zone.tscn" id="12_ng00s"]
+[ext_resource type="Texture2D" uid="uid://br2g45s8pxkuo" path="res://assets/level/fore_and_background_assets/bird_animation.png" id="13_ng00s"]
+[ext_resource type="PackedScene" uid="uid://ce2xf7cx60hjs" path="res://entities/enemies/anglerfish_enemy/anglerfish_enemy.tscn" id="14_cfw67"]
+
+[sub_resource type="Curve2D" id="Curve2D_qu0in"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -1864, 1923, 0, 0, 0, 0, -364, 1935)
+}
+point_count = 2
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6hf62"]
+atlas = ExtResource("9_b3jm5")
+region = Rect2(0, 0, 46, 46)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kuw7y"]
+atlas = ExtResource("9_b3jm5")
+region = Rect2(46, 0, 46, 46)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ysnic"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6hf62")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kuw7y")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gei2l"]
+atlas = ExtResource("13_ng00s")
+region = Rect2(0, 0, 15, 15)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vy5pf"]
+atlas = ExtResource("13_ng00s")
+region = Rect2(15, 0, 15, 15)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ls7uu"]
+atlas = ExtResource("13_ng00s")
+region = Rect2(0, 15, 15, 15)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k4ml4"]
+atlas = ExtResource("13_ng00s")
+region = Rect2(15, 15, 15, 15)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_tkjec"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gei2l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vy5pf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ls7uu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k4ml4")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}]
+
+[node name="Level01Png" unique_id=1397165770 instance=ExtResource("1_2n58o")]
+info = ExtResource("2_thp0t")
+has_water_surface = true
+water_surface_y = 180.0
+
+[node name="Parallax2D" type="Parallax2D" parent="." index="0" unique_id=504755603]
+scroll_scale = Vector2(0.5, 1)
+repeat_size = Vector2(6400, 0)
+autoscroll = Vector2(50, 0)
+
+[node name="SkyBackground" type="Sprite2D" parent="Parallax2D" index="0" unique_id=986743063]
+position = Vector2(3206, 152)
+scale = Vector2(5, 5)
+texture = ExtResource("3_qu0in")
+
+[node name="WaterBackground" type="Sprite2D" parent="." index="1" unique_id=1705240102]
+position = Vector2(3198, 1802)
+scale = Vector2(5, 5)
+texture = ExtResource("4_ng00s")
+
+[node name="PixelMapObstacle" parent="Terrain" parent_id_path=PackedInt32Array(613200611) index="0" unique_id=1070343 instance=ExtResource("3_cfw67")]
+position = Vector2(3198, 1802)
+map_texture = ExtResource("3_y72ps")
+pixel_scale = 5.0
+
+[node name="SpawnZone" parent="Spawns" parent_id_path=PackedInt32Array(2054372065) index="0" unique_id=1756997800 instance=ExtResource("7_ng00s")]
+position = Vector2(449, 2935)
+gizmo_extents = 13.2
+boid_count = 100
+
+[node name="SpawnZone2" parent="Spawns" parent_id_path=PackedInt32Array(2054372065) index="1" unique_id=463876618 instance=ExtResource("7_ng00s")]
+position = Vector2(1215, 389)
+boid_count = 100
+
+[node name="RescueZone" parent="Goals" parent_id_path=PackedInt32Array(1485793609) index="0" unique_id=850718578 instance=ExtResource("12_ng00s")]
+position = Vector2(1576, 1930)
+pull_radius_factor = 1.5
+
+[node name="Obstacles" parent="." index="5" unique_id=562670060]
+position = Vector2(-15, -47)
+
+[node name="NetObstacle" parent="Obstacles" index="0" unique_id=1804570342 instance=ExtResource("8_b3jm5")]
+position = Vector2(2099.0005, 1450.0001)
+rotation = 0.63529986
+scale = Vector2(5, 5)
+box_texture = ExtResource("9_upmp1")
+
+[node name="Fields" parent="." index="6" unique_id=556887336]
+z_index = 0
+
+[node name="Enemies" parent="." index="7" unique_id=1817732673]
+z_index = 0
+
+[node name="EnemyType01" parent="Enemies" index="0" unique_id=1437521892 instance=ExtResource("14_cfw67")]
+position = Vector2(2893, 2747)
+
+[node name="EnemyType02" parent="Enemies" index="1" unique_id=2067685664 instance=ExtResource("14_cfw67")]
+position = Vector2(2466, 1072)
+
+[node name="Enemy" parent="Enemies" index="2" unique_id=2003222661 node_paths=PackedStringArray("path") instance=ExtResource("11_qu0in")]
+position = Vector2(1609, 3272)
+path = NodePath("../SwordfishPath")
+
+[node name="SwordfishPath" type="Path2D" parent="Enemies" index="3" unique_id=1886398609]
+position = Vector2(2771, 1391)
+curve = SubResource("Curve2D_qu0in")
+
+[node name="PinkFish" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="0" unique_id=852699925]
+position = Vector2(793.99994, 242)
+
+[node name="SandAlgae" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="1" unique_id=955769080]
+position = Vector2(498.8, 696.8)
+
+[node name="StoneAlgae" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="2" unique_id=655236368]
+position = Vector2(434.79996, 349.99997)
+
+[node name="Bubbles" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="3" unique_id=1331747077]
+position = Vector2(377.19998, 97.799995)
+
+[node name="StoneWithAlgaeAnimated3" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="4" unique_id=1968579659]
+position = Vector2(526.19995, 700.8)
+scale = Vector2(0.99999976, 0.99999976)
+sprite_frames = SubResource("SpriteFrames_ysnic")
+autoplay = "default"
+frame_progress = 0.6931923
+speed_scale = 0.2
+
+[node name="Seagras1" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="6" unique_id=611892715]
+position = Vector2(98.6, 381.6)
+
+[node name="Seagras2" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="7" unique_id=1921867265]
+position = Vector2(106.799995, 372.39996)
+
+[node name="BirdAnimation4" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="8" unique_id=1363542614]
+position = Vector2(313.59998, 8)
+sprite_frames = SubResource("SpriteFrames_tkjec")
+autoplay = "default"
+speed_scale = 2.0
+
+[node name="BirdAnimation3" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="9" unique_id=1305487984]
+position = Vector2(748.4, 4.8)
+sprite_frames = SubResource("SpriteFrames_tkjec")
+autoplay = "default"
+speed_scale = 2.0
+
+[node name="BirdAnimation2" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="10" unique_id=138507503]
+position = Vector2(295.4, 11)
+sprite_frames = SubResource("SpriteFrames_tkjec")
+autoplay = "default"
+frame_progress = 0.19938159
+speed_scale = 2.0
+
+[node name="Seagras3" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="11" unique_id=1621792090]
+position = Vector2(87.399994, 362)
+
+[node name="Corals2" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="13" unique_id=1276975825]
+position = Vector2(60.799995, 352.8)
+
+[node name="Hotairballoon" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="14" unique_id=2059297035]
+position = Vector2(583.2, 15.400001)
+
+[node name="BirdAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="15" unique_id=1075904884]
+position = Vector2(525.39996, 8.599998)
+
+[node name="SeahorseAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="16" unique_id=1974911036]
+position = Vector2(425.19998, 536.2)
+speed_scale = 0.1
+
+[node name="BigFishSkeleton" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="0" unique_id=1074640787]
+position = Vector2(123.2, 374.59998)
+
+[node name="FishSkeleton" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="1" unique_id=1742809176]
+position = Vector2(573.39996, 380.39996)
+rotation = 0.3525565
+
+[node name="TreasureChest" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="2" unique_id=319501823]
+position = Vector2(350.2, 92.799995)
+
+[node name="StoneWithAlgae" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="3" unique_id=1642755650]
+position = Vector2(637.8, 594.4)
+
+[node name="StoneWithAlgaeAnimated" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="4" unique_id=1944474446]
+position = Vector2(162.8, 357.8)
+
+[node name="StoneWithAlgaeAnimated2" type="AnimatedSprite2D" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="5" unique_id=1233911696]
+position = Vector2(113.2, 668.8)
+scale = Vector2(0.99999994, 0.99999994)
+sprite_frames = SubResource("SpriteFrames_ysnic")
+autoplay = "default"
+frame_progress = 0.6931923
+speed_scale = 0.2

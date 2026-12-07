@@ -62,10 +62,9 @@ Verified 2026-12-04 (see section 18). `.godot/` is the Godot cache and is ignore
 ```
 Computer-Games-Project/
 ├── AGENTS.md            this file
-├── CLAUDE.md, GEMINI.md, .aider.conf.yml, .cursor/, .windsurf/, .clinerules/, .roo/, .continue/, .junie/
-│                        pointers to this file for other tools (section 18)
+├── CLAUDE.md, GEMINI.md   pointers to this file for Claude Code and Gemini CLI (section 18)
 ├── README.md            short overview and setup for humans
-├── .github/             pull_request_template.md, ISSUE_TEMPLATE/ (German), copilot-instructions.md (pointer)
+├── .github/             pull_request_template.md, ISSUE_TEMPLATE/ (German)
 ├── docs/                team documentation (German and English), background only
 ├── rl/                  RL training (Python); only .gitkeep so far
 └── game/                Godot project root (project.godot), not the repo root
@@ -78,7 +77,8 @@ Computer-Games-Project/
     │   ├── fields/            gravity_field/, black_hole/, tear_field/
     │   ├── obstacles/         obstacle.gd base; circle_, rect_, net_, pixel_map_obstacle/
     │   └── zones/             boid_zone.gd base; rescue_zone/ (goal), spawn_zone/ (start)
-    ├── levels/          level_base.tscn, level_root.gd, level_info.gd, level_list.tres, level_01/
+    ├── levels/          level_base.tscn, level_root.gd, level_info.gd, level_list.tres, tile_terrain.gd,
+    │                    tiles/ (terrain_tileset.tres), level_01/, level_test/ (TileMap test level)
     ├── main/            main.tscn (main scene), world.tscn, round_rules, round_result
     ├── systems/
     │   ├── boids/       BoidWorld simulation; data only in types/, effects/, settings/
@@ -127,7 +127,7 @@ Autoloads:
 - `GameState` (`game/autoload/game_state.gd`): which level runs; order from `levels/level_list.tres`. Rule: no per-round data here; that is RoundResult.
 - `Debug` (`game/debug/debug.tscn`): reads the game only through `uses_boids`, `Events` and public BoidWorld methods. Rule: game code never depends on it. A node can offer `func debug_info() -> Dictionary` for the overlay.
 
-Global group `uses_boids` (`BoidWorld.USERS_GROUP`): members have `setup(boid_world: BoidWorld)`, called only after a level is loaded. BoidZone adds itself in `_ready()`. Rule: get the BoidWorld only through `setup()`; a subclass that overrides `_ready()` must call `super()`.
+Global group `uses_boids` (`BoidWorld.USERS_GROUP`): members have `setup(boid_world: BoidWorld)`, called only after a level is loaded. BoidZone with all its subclasses (fields, obstacles, nets, enemies, RescueZone) and Debug join it with `add_to_group()` in `_ready()`; SpawnZone gets it from the group on the root of `spawn_zone.tscn`. Rule: get the BoidWorld only through `setup()`; a BoidZone subclass that overrides `_ready()` must call `super()`.
 
 BoidWorld (`game/systems/boids/boid_world.gd`, `boid_world.tscn`): every boid is a row in packed arrays; there is no node or object per boid. Per frame: cleanup, neighbour grid (BoidGrid), flocking on worker threads (`FlockSettings.use_threads`), groups (BoidGroups) a few times per second, then zones, steering and movement on the main thread, sinking corpses, drawing (BoidRenderer, one MultiMesh per BoidType). It sits at (0, 0), so boid positions are world positions.
 - Create/clear: `spawn(center, count, radius, type)`, `clear()`.
@@ -159,7 +159,8 @@ Data resources (prefer new `.tres` over new code):
 Zones (`game/entities/zones/boid_zone.gd`, `@tool`): base for everything that acts on boids. Override `get_reach()` and `get_force_on(boid) -> Vector2` (acceleration in px/s²); for hard collision set `solid = true` and override `constrain(boid)`.
 - GravityField (`entities/fields/gravity_field/`): attraction and optional orbit; subclasses override `_compute_force()` and `_draw()`. Optional children Lifetime (expiry) and DecayVisual (fade). BlackHole is an inherited scene; `tear_field.tscn` is used by SwarmCommands.
 - Obstacle (`entities/obstacles/obstacle.gd`): implement `surface_distance()`, `surface_normal()`, `bounding_radius()`; keep node scale at (1, 1), size through exports.
-- NetObstacle, Enemy (`enemy_type_01.gd`), RescueZone (goal, optional child GravityField "GoalPull"). SpawnZone is a Marker2D in `uses_boids` that spawns the swarm.
+- NetObstacle, Enemy (`enemy_type_01.gd`), RescueZone (goal, optional child GravityField "GoalPull"). SpawnZone (Marker2D, not a BoidZone) spawns its swarm in `setup()`.
+- PixelMapObstacle: image pixels with alpha ≥ `alpha_threshold` are wall, turned into a signed distance field. The image is centred on the node with `pixel_scale` world px per pixel; grid point (x, y) is the centre of pixel (x, y).
 - Rule: `@tool` code runs in the editor; guard runtime logic with `Engine.is_editor_hint()`.
 
 Player and rules (`game/systems/player/`):
@@ -168,11 +169,15 @@ Player and rules (`game/systems/player/`):
 - FieldInventory checks FieldRules with FieldLimitRule subclasses (ActiveLimitRule, BudgetRule). ItemInventory holds item slots and effect timers; effects listen to `Events.item_activated` / `item_expired`.
 - SwarmCommands: split, merge, next group. InputActions and ItemIds: use their constants, never action names or ids as text.
 
-Levels and rounds: LevelRoot (`levels/level_root.gd`) is the root of every level and has `info: LevelInfo` and `world_rect`. `level_base.tscn` provides Terrain, Spawns, Goals, Obstacles, Fields, Enemies, BackgroundAssets, ForegroundAssets. LevelInfo holds display name, scene path, `required_rescue_ratio`, field rules. RoundRules decides win or loss and reports through Events; RoundResult counts rescued, died, remaining, time and item uses. Rule: a level provides content and data only; simulation, camera, rules and HUD come from World.
+Levels and rounds: LevelRoot (`levels/level_root.gd`) is the root of every level and has `info: LevelInfo` and `world_rect` (camera limits, boid area, area of the collision bake; boids are pushed back within `FlockSettings.boundary_margin`, 300 px, of its edge). A level started with F6 restarts through Main. LevelInfo holds display name, scene path, `required_rescue_ratio`, field rules. RoundRules decides win or loss and reports through Events; RoundResult counts rescued, died, remaining, time and item uses. Rule: a level provides content and data only; simulation, camera, rules and HUD come from World.
+- `level_base.tscn` provides these containers (z_index in brackets, BoidWorld is 3). Their position adds to every child: leave them at (0, 0).
+- Terrain (2, TileTerrain `levels/tile_terrain.gd`): Background (Sprite2D, `z_index = -2`, so 0 overall), Walls (TileMapLayer, `levels/tiles/terrain_tileset.tres`: 32 px tiles, terrain set 0 "Wall", physics layer 0 on collision layer 1), WallCollision (PixelMapObstacle).
+- At level start TileTerrain bakes every Walls cell as a solid square into an image covering `world_rect` (`pixels_per_tile`, 8 in level_base = 4 world px per pixel) and hands it to WallCollision; boids collide with that. A level without wall tiles (level_01, PNG map) frees WallCollision. The tile physics layer only serves BoidWorld's FloorRay (where dead boids land).
+- Spawns (5): SpawnZones. Goals (5): RescueZones. Obstacles (2). Enemies (4). Fields (5): fields that belong to the level; no code reads it, the player's fields go under World's PlayerFields. BackgroundAssets (1), ForegroundAssets (6): decoration.
 
 HUD (`game/ui/hud/`): listens to Events, emits its own signals (`slot_pressed`, `split_requested`), never calls game logic. Look comes from theme type variations in `hotbar_theme.tres`, layout from the scenes.
 
-Debug mode (`game/debug/`, header of `debug.gd`): F3 cycles off → compact → details → tuning, Shift+F3 off, F5 pause, F6 single step, Alt+click pick or follow a boid, F4 gives debug items. The tuning panel builds itself from `@export` variables. Use it to measure before and after any performance-relevant change.
+Debug mode (`game/debug/`, header of `debug.gd`): F3 cycles off → compact → detail → tuning, Shift+F3 off, F5 pause, F6 single step, Alt+click pick or follow a boid, F4 gives debug items. The tuning panel builds itself from `@export` variables. Use it to measure before and after any performance-relevant change.
 
 ## 8. Game design guardrails
 
@@ -197,11 +202,11 @@ GDScript:
 - `class_name` and `extends` first, then a `##` comment explaining the class. `##` on every export, signal and public method; reference with `[member x]`, `[method x]`, `[signal x]`, `[param x]`.
 - English identifiers and comments. Some older scripts still have German comments; do not translate them outside your task.
 - Exports: `@export_group`, ranges and units, for example `@export_range(0.0, 1000.0, 1.0, "or_greater", "suffix:px") var radius: float = 160.0`. The debug tuning panel shows new exports automatically.
-- Node references: `@onready var x: Type = %X` (unique names) or an `@export var x: Type` set in the inspector; avoid long `$A/B/C` paths and `get_node("...")`.
+- Node references: nodes of the own scene through `@onready var x: Type = %X` (unique name); short paths `$X` in `enemy_type_01.gd`, `net_obstacle.gd` and `tile_terrain.gd`; `get_node_or_null()` for optional children in `rescue_zone.gd` (GoalPull) and `level_root.gd` (Spawns). Nodes the instancing scene wires in, and nodes a component needs (`lifetime` in `gravity_field.gd`, `decay_visual.gd`), through `@export var x: Type`. No long `$A/B/C` paths.
 - Prefer Godot built-ins (Timer, Tween, Curve, groups, signals, Resources, MultiMesh) over custom versions.
 
 Scenes:
-- Every game element (player, boid types, enemies, level parts, collectibles, start/goal) is its own reusable scene, instanced elsewhere. Variants are inherited scenes.
+- Every game element (player, boid types, enemies, level parts, collectibles, start/goal) is its own reusable scene. Levels place it only by instancing its `.tscn`; inside a scene, a child node may carry a script directly (GoalPull in `rescue_zone.tscn` is a GravityField without Lifetime). Variants are inherited scenes.
 - Configure in the inspector, not in `_ready()`. Keep logic in the scene's own script; communicate across scenes through signals, Events or exports.
 
 Performance (hot paths: BoidWorld, every `get_force_on()`/`constrain()`, anything per boid per frame):
@@ -253,7 +258,7 @@ Report format:
 
 New boid type:
 - Sprite sheet from Art in `game/assets/boids/`: faces right; columns = facing directions, rows = animation frames.
-- In Godot: FileSystem → New → Resource → BoidType, save in `systems/boids/types/`, set a unique `id`.
+- In Godot: right-click `systems/boids/types/` in the FileSystem dock → Create New → Resource → BoidType, save there, set a unique `id`.
 - Set the values in the inspector; set the type in a SpawnZone's `boid_type` (empty = `BoidWorld.default_type`).
 - Different abilities: try `tags` checked by zones (`boid.has_tag()`) and BoidEffects first; add BoidType fields only if needed.
 
@@ -268,18 +273,29 @@ New gravity field type:
 - Limits through FieldRules `.tres`, not code. Check branch `75-feature-rework-gravity-fields` first.
 
 New obstacle or zone:
-- Extend Obstacle (three shape functions) or BoidZone (`get_reach`, `get_force_on`, optional `solid` + `constrain`); keep `@tool` previews guarded.
-- No new workarounds for the drawn PNG map (`PixelMapObstacle`); terrain moves to a TileMap.
+- Extend Obstacle (three shape functions) or BoidZone (`get_reach`, `get_force_on`, optional `solid` + `constrain`); keep `@tool` previews guarded; BoidZone joins `uses_boids` in `_ready()`, so an override of `_ready()` calls `super()`.
+- Terrain is painted on the Walls TileMapLayer (section 7); no new workarounds for drawn PNG maps.
 
 New enemy:
 - Start hand-written like `enemy_type_01.gd`: use only `query_circle(..., BoidEffect.Perceiver.ENEMIES)`, `nearest(...)`, `position_of()`, `kill()`; scare boids through `get_force_on()`.
 - Export speeds and radii; the chase speed must exceed the boid speed.
 - Keep perception and actions separate from the decision logic so RL can replace it later. Agree the interface with the RL role first; written drafts of it are proposals.
 
-New level:
-- In Godot: new inherited scene from `levels/level_base.tscn`, saved as `levels/level_<nn>/level_<nn>.tscn`; content into its child folders; set `world_rect`.
-- `level_<nn>.tres` (LevelInfo) assigned to `LevelRoot.info`; add it to `levels/level_list.tres`.
-- At least one SpawnZone and one RescueZone. Ask how terrain is built until the TileMap lands.
+New level (in Godot):
+1. FileSystem: new folder `levels/level_<nn>/`. Right-click `levels/level_base.tscn` → New Inherited Scene, rename the root to `Level<nn>`, save as `levels/level_<nn>/level_<nn>.tscn`.
+2. Right-click the folder in the FileSystem dock → Create New → Resource → LevelInfo, save as `level_<nn>.tres`; set `display_name`, `scene_path` (the `.tscn`), `required_rescue_ratio`, optionally `field_rules` (empty = `PlayerController.default_rules`).
+3. Root node: `info` = that `.tres`; `world_rect` = play area. It must contain every wall tile (tiles outside get no collision) and leave at least 300 px between open water and its edge. A smaller rect bakes faster.
+4. Walls: select `Terrain/Walls`, bottom panel TileMap → Terrains → terrain set 0, "Wall" → paint (right-click erases); the autotiler picks the pieces. Never scale Terrain or Walls: the bake ignores scale.
+5. Optional picture behind everything: texture on `Terrain/Background` (keep `z_index = -2`), e.g. 1280×720 art with scale 5, Centered off, at (0, 0).
+6. Content: instance scenes into the containers (next playbook); at least one SpawnZone and one RescueZone.
+7. Open `levels/level_list.tres` and add `level_<nn>.tres` to `levels` at its place in the play order. GameState follows this list; an unlisted level only runs with F6.
+8. Test with F6: boids spawn, avoid walls, get rescued; Output free of errors. Commit the new `.tscn` and `.tres`.
+
+Placing a scene in a level (zones, enemies, obstacles):
+- Select the container in the Scene dock → Instantiate Child Scene (chain icon, Ctrl+Shift+A) → pick the `.tscn`.
+- Spawns ← `entities/zones/spawn_zone/spawn_zone.tscn`, Goals ← `entities/zones/rescue_zone/rescue_zone.tscn`, Enemies ← `entities/enemies/type_01/enemy_type_01.tscn`, Obstacles ← `net_obstacle.tscn`, `circle_obstacle.tscn`, `rect_obstacle.tscn` in `entities/obstacles/`.
+- Never Add Child Node (Ctrl+A) with a class name such as SpawnZone or RescueZone: it attaches only the script, without the scene's child nodes (RescueZone's GoalPull), groups set in the scene and default values, so a bare SpawnZone never spawns. In the `.tscn` such a node has `type=` and `script =` instead of `instance=`.
+- Move and set up the instance in the Inspector (SpawnZone `boid_count`, `radius`, `boid_type`; RescueZone `radius`, Pull group). A change for every level belongs in the source scene, not in Editable Children.
 
 UI/HUD element:
 - Scene in `ui/hud/<name>/`; listens to Events, emits its own signals; styling through `hotbar_theme.tres`; key hints via `InputActions.key_label()`.
@@ -366,13 +382,14 @@ This section guides the humans; agents only prepare text unless explicitly allow
 - Docs drift: any doc in `docs/` or `README.md` can be outdated. Check against the code.
 - Node-based boids (`boid.tscn`, `swarm.gd`) were replaced by BoidWorld in #49: never reintroduce nodes per boid.
 - A BoidZone subclass overriding `_ready()` without `super()` never joins `uses_boids`.
+- Add Child Node with a class name (SpawnZone, RescueZone, Enemy) adds only the script, not the scene: SpawnZone never joins `uses_boids`, RescueZone has no GoalPull, Enemy has no Visual. Only instance the `.tscn` (section 11).
 - `@tool` scripts run in the editor; unguarded runtime code can change scenes while editing.
 - BoidRenderer uses fixed layer bounds (`LAYER_AABB`); removing them makes boids vanish when the camera leaves the spawn area.
 - F5/F6 run the project or scene in the editor, but are pause and single step inside the running game.
 - Debug "Save" writes `.tres` files: check `git diff` before committing tuning changes.
 
 Known changes in flight (as of 2026-12-04; check the branches before starting related work, and update this list when one lands):
-- TileMap terrain on `feature/tilemap`; remove the three `TODO(tilemap)` spots once it has physics.
+- TileMap terrain on `feature/tilemap` (2026-12-06): TileTerrain, `level_test/`. The three `TODO(tilemap)` spots stay until level_01 is rebuilt with tiles; it still uses its PNG map.
 - #83 cleanup toward Godot-internal systems (some scripts still have German comments).
 - #75 gravity field rework, #78/#79 item bar with slots and cooldowns, #93 z-axis system, #59 color palette, #62 English game text, #63 anglerfish sprite.
 - Boid redesign: class/data definition per boid, more boid types with different abilities.
@@ -387,12 +404,12 @@ For the team to decide; agents must not resolve these.
 - RL runtime: ONNX needs the .NET editor, Godot Native RL is untested. Which path?
 - `rl/` has no Python version or requirements file yet.
 - `game/levels/sandbox/` does not exist yet; create it with the first sandbox scene?
-- Non-`snake_case` file names: `entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn`, `assets/boids/boid(white).png`, `assets/obstacles/net(brown).png`, `net(grey).png`, `assets/enemies/SeaAngler.png`. Rename through Godot?
+- Non-`snake_case` file names: `entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn`, `assets/obstacles/net(brown).png`, `net(grey).png`. Rename through Godot?
+- Tile collision: bake the TileSet's physics polygons (editable per tile) instead of full squares? All tiles are full squares so far.
 - Where are licenses of third-party assets recorded? No license file exists.
 - `config/name` in `project.godot` is "Boids" (also the `user://` folder name). Final game title?
 - The `scene-lock` label and the Project board cannot be verified from the repo.
 - Add "`AGENTS.md` updated if affected" to the checklist in `.github/pull_request_template.md`?
-- Which of the pointer files in section 18 does the team actually need? Unused ones can be deleted.
 
 ## 18. Maintenance of this file
 
@@ -402,15 +419,10 @@ Update rule:
 - Do not rely on this file completely: it is only as current as its last update. The code wins.
 - Keep it under about 450 lines: stable rules only; dated items only in section 16; delete what is done.
 - Larger changes to the rules go through a branch and PR, or are agreed on Discord and made by the Scrum Master.
-- Last verified on 2026-12-04 against `main` including #96 (code state `f009cc8`).
+- Last verified on 2026-12-04 against `main` including #96 (code state `f009cc8`); levels, terrain, zones, `uses_boids`, node references and debug keys re-checked on 2026-12-07 on `feature/tilemap` (`92a1303`).
 
 Pointer files (they only send each tool here; content lives in this file):
 - Claude Code: `CLAUDE.md` (imports `@AGENTS.md`).
-- Gemini CLI: `GEMINI.md` (imports `@./AGENTS.md`; alternative: `context.fileName` in `.gemini/settings.json`).
-- Aider: `.aider.conf.yml` (`read: AGENTS.md`, auto-commits off).
-- GitHub Copilot: `.github/copilot-instructions.md`.
-- Cursor: `.cursor/rules/agents.mdc`. Windsurf / Devin Desktop: `.windsurf/rules/agents.md`.
-- Cline: `.clinerules/agents.md`. Roo Code: `.roo/rules/agents.md`. Continue: `.continue/rules/agents.md`.
-- JetBrains Junie: `.junie/guidelines.md` (legacy location; newer versions read `AGENTS.md` directly).
-- Read `AGENTS.md` directly, no pointer needed: OpenAI Codex, Kiro, Qwen Code, Zed, Amp, opencode, Google Jules; most tools above do too in current versions.
-- If this file is renamed or moved, update every pointer. Do not create `.junie/AGENTS.md`: Junie would then ignore this file.
+- Gemini CLI: `GEMINI.md` (imports `@./AGENTS.md`).
+- Read `AGENTS.md` directly, no pointer needed: OpenAI Codex, Kiro, Qwen Code, Zed, Amp, opencode, Google Jules.
+- If this file is renamed or moved, update both pointers.

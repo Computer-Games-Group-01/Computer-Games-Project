@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://duhps8bh1blxs"
-path="res://.godot/imported/bubbles.png-384eb192185ebba9819ab7ba70aaf759.ctex"
+uid="uid://bp01ubrtitr85"
+path="res://.godot/imported/Gravity Field blau.png-09c5c6035d5bec983d144bbd82ec311a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/level/fore_and_background_assets/bubbles.png"
-dest_files=["res://.godot/imported/bubbles.png-384eb192185ebba9819ab7ba70aaf759.ctex"]
+source_file="res://assets/fields/Gravity Field blau.png"
+dest_files=["res://.godot/imported/Gravity Field blau.png-09c5c6035d5bec983d144bbd82ec311a.ctex"]
 
 [params]
 

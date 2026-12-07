@@ -10,9 +10,71 @@
 [ext_resource type="Texture2D" uid="uid://duhps8bh1blxs" path="res://assets/level/fore_and_background_assets/bubbles.png" id="6_gei2l"]
 [ext_resource type="Texture2D" uid="uid://croqhorxtcafy" path="res://assets/level/fore_and_background_assets/hotairballoon.png" id="7_kuw7y"]
 [ext_resource type="Texture2D" uid="uid://br2g45s8pxkuo" path="res://assets/level/fore_and_background_assets/bird_animation.png" id="8_gei2l"]
+[ext_resource type="Texture2D" uid="uid://ddp6c26g3val6" path="res://assets/level/fore_and_background_assets/seahorse.png" id="4_6hf62"]
+[ext_resource type="Texture2D" uid="uid://b7lo6j0h6o002" path="res://assets/level/fore_and_background_assets/waterbubbles.png" id="6_twsyw"]
+[ext_resource type="Texture2D" uid="uid://brmhoaft02kk4" path="res://assets/level/fore_and_background_assets/rock_with_algae.png" id="7_6hf62"]
+[ext_resource type="Texture2D" uid="uid://bccnpxabt6dih" path="res://assets/level/fore_and_background_assets/turtle.png" id="7_kuw7y"]
+[ext_resource type="Texture2D" uid="uid://ddp6c26g3val6" path="res://assets/level/fore_and_background_assets/Seahorse.png" id="8_kuw7y"]
+[ext_resource type="Texture2D" uid="uid://b4b3p37gdtyop" path="res://assets/level/fore_and_background_assets/seagras1.png" id="9_ls7uu"]
 [ext_resource type="Texture2D" uid="uid://bsc6mythixmdc" path="res://assets/level/fore_and_background_assets/treasure_chest.png" id="9_vy5pf"]
+[ext_resource type="Texture2D" uid="uid://d2fy2p7iy8hdf" path="res://assets/level/fore_and_background_assets/Seagras2.png" id="10_k4ml4"]
 [ext_resource type="Texture2D" uid="uid://b4b7ew7jo6akv" path="res://assets/level/fore_and_background_assets/stone_with_algae.png" id="10_ls7uu"]
+[ext_resource type="Texture2D" uid="uid://n8qx21rcl6vh" path="res://assets/level/fore_and_background_assets/seagras3.png" id="11_p78dx"]
 [ext_resource type="Texture2D" uid="uid://x2nhsquqywbl" path="res://assets/level/fore_and_background_assets/stone_with_algae_animation.png" id="11_twsyw"]
+[ext_resource type="Texture2D" uid="uid://vtf3jsd1wggf" path="res://assets/level/fore_and_background_assets/corals1.png" id="12_efa87"]
+[ext_resource type="Texture2D" uid="uid://mj3dquogiboe" path="res://assets/level/fore_and_background_assets/Corals2.png" id="13_1qmeu"]
+[ext_resource type="Texture2D" uid="uid://d08w6tg0nma8c" path="res://assets/level/fore_and_background_assets/key.png" id="14_gei2l"]
+[ext_resource type="Script" uid="uid://baml0gc8sax33" path="res://levels/tile_terrain.gd" id="12_da5si"]
+[ext_resource type="TileSet" uid="uid://yd2x6lg5mxho" path="res://levels/tiles/terrain_tileset.tres" id="13_ep22m"]
+[ext_resource type="PackedScene" uid="uid://cnrvx5ei7qcwg" path="res://entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn" id="14_ts4ud"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gei2l"]
+atlas = ExtResource("8_kuw7y")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vy5pf"]
+atlas = ExtResource("8_kuw7y")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ls7uu"]
+atlas = ExtResource("8_kuw7y")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k4ml4"]
+atlas = ExtResource("8_kuw7y")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_utrdv"]
+atlas = ExtResource("8_kuw7y")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_8p7en"]
+animations = [{
+"frames": [],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gei2l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vy5pf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ls7uu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k4ml4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_utrdv")
+}],
+"loop": 1,
+"name": &"new_animation",
+"speed": 5.0
+}]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gei2l"]
 atlas = ExtResource("8_gei2l")
@@ -77,6 +139,16 @@ script = ExtResource("1_hk6b7")
 
 [node name="Terrain" type="Node2D" parent="." unique_id=613200611]
 z_index = 2
+script = ExtResource("12_da5si")
+pixels_per_tile = 8
+
+[node name="Background" type="Sprite2D" parent="Terrain" unique_id=283861254]
+z_index = -2
+
+[node name="Walls" type="TileMapLayer" parent="Terrain" unique_id=1669471729]
+tile_set = ExtResource("13_ep22m")
+
+[node name="WallCollision" parent="Terrain" unique_id=1070343 instance=ExtResource("14_ts4ud")]
 
 [node name="Spawns" type="Node2D" parent="." unique_id=2054372065]
 z_index = 5
@@ -111,11 +183,41 @@ texture = ExtResource("4_6hf62")
 
 [node name="StoneAlgae" type="Sprite2D" parent="BackgroundAssets" unique_id=655236368]
 position = Vector2(-58, 20.8)
-texture = ExtResource("5_kuw7y")
+texture = ExtResource("7_6hf62")
 
 [node name="Bubbles" type="Sprite2D" parent="BackgroundAssets" unique_id=1331747077]
 position = Vector2(-52.999996, 58.599995)
-texture = ExtResource("6_gei2l")
+texture = ExtResource("6_twsyw")
+
+[node name="Turtle" type="Sprite2D" parent="BackgroundAssets" unique_id=1351947405]
+position = Vector2(-90.2, 19.199999)
+texture = ExtResource("7_kuw7y")
+
+[node name="SeahorseAnimated" type="AnimatedSprite2D" parent="BackgroundAssets" unique_id=193432032]
+texture_filter = 1
+position = Vector2(-82.399994, 56.199997)
+sprite_frames = SubResource("SpriteFrames_8p7en")
+animation = &"new_animation"
+
+[node name="Seagras1" type="Sprite2D" parent="BackgroundAssets" unique_id=611892715]
+position = Vector2(-12.599999, 90.2)
+texture = ExtResource("9_ls7uu")
+
+[node name="Seagras2" type="Sprite2D" parent="BackgroundAssets" unique_id=1921867265]
+position = Vector2(-36.4, 91.8)
+texture = ExtResource("10_k4ml4")
+
+[node name="Seagras3" type="Sprite2D" parent="BackgroundAssets" unique_id=1621792090]
+position = Vector2(-61.399998, 95.2)
+texture = ExtResource("11_p78dx")
+
+[node name="Corals1" type="Sprite2D" parent="BackgroundAssets" unique_id=1285797651]
+position = Vector2(-84.799995, 78.2)
+texture = ExtResource("12_efa87")
+
+[node name="Corals2" type="Sprite2D" parent="BackgroundAssets" unique_id=1276975825]
+position = Vector2(-17.999998, 126.399994)
+texture = ExtResource("13_1qmeu")
 
 [node name="Hotairballoon" type="Sprite2D" parent="BackgroundAssets" unique_id=2059297035]
 position = Vector2(52.8, -43.199997)
@@ -155,3 +257,7 @@ sprite_frames = SubResource("SpriteFrames_ysnic")
 autoplay = "default"
 frame_progress = 0.6931923
 speed_scale = 0.2
+
+[node name="Key" type="Sprite2D" parent="ForegroundAssets" unique_id=512927938]
+position = Vector2(56.000004, -56.199997)
+texture = ExtResource("14_gei2l")

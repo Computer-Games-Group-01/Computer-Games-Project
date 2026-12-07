@@ -10,9 +10,17 @@
 [ext_resource type="PackedScene" uid="uid://qb1lqiw5mqgg" path="res://entities/obstacles/net_obstacle/net_obstacle.tscn" id="8_b3jm5"]
 [ext_resource type="Texture2D" uid="uid://x2nhsquqywbl" path="res://assets/level/fore_and_background_assets/stone_with_algae_animation.png" id="9_b3jm5"]
 [ext_resource type="Texture2D" uid="uid://7josopoaac3e" path="res://assets/obstacles/net_collisionbox.png" id="9_upmp1"]
+[ext_resource type="PackedScene" uid="uid://u0e6qxn3h1is" path="res://entities/enemies/swordfish_enemy/swordfish_enemy.tscn" id="11_qu0in"]
 [ext_resource type="PackedScene" uid="uid://ddtdft4yeopcs" path="res://entities/zones/rescue_zone/rescue_zone.tscn" id="12_ng00s"]
 [ext_resource type="Texture2D" uid="uid://br2g45s8pxkuo" path="res://assets/level/fore_and_background_assets/bird_animation.png" id="13_ng00s"]
 [ext_resource type="PackedScene" uid="uid://ce2xf7cx60hjs" path="res://entities/enemies/type_01/enemy_type_01.tscn" id="14_cfw67"]
+[ext_resource type="PackedScene" uid="uid://ce2xf7cx60hjs" path="res://entities/enemies/anglerfish_enemy/anglerfish_enemy.tscn" id="14_cfw67"]
+
+[sub_resource type="Curve2D" id="Curve2D_qu0in"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -1864, 1923, 0, 0, 0, 0, -364, 1935)
+}
+point_count = 2
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_6hf62"]
 atlas = ExtResource("9_b3jm5")
@@ -124,10 +132,18 @@ z_index = 0
 z_index = 0
 
 [node name="EnemyType01" parent="Enemies" index="0" unique_id=1437521892 instance=ExtResource("14_cfw67")]
-position = Vector2(1471, 3302)
+position = Vector2(2893, 2747)
 
 [node name="EnemyType02" parent="Enemies" index="1" unique_id=2067685664 instance=ExtResource("14_cfw67")]
 position = Vector2(2324, 990)
+
+[node name="Enemy" parent="Enemies" index="2" unique_id=2003222661 node_paths=PackedStringArray("path") instance=ExtResource("11_qu0in")]
+position = Vector2(1609, 3272)
+path = NodePath("../SwordfishPath")
+
+[node name="SwordfishPath" type="Path2D" parent="Enemies" index="3" unique_id=1886398609]
+position = Vector2(2771, 1391)
+curve = SubResource("Curve2D_qu0in")
 
 [node name="PinkFish" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="0" unique_id=852699925]
 position = Vector2(793.99994, 242)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoidEffectItem" format=3 uid="uid://vbosjl568m03"]
+
+[ext_resource type="Resource" uid="uid://bk3bvek00ndsg" path="res://systems/boids/effects/speed_boost.tres" id="1_eg5a0"]
+[ext_resource type="Script" uid="uid://fq755crntrm3" path="res://systems/player/boid_effect_item.gd" id="1_hov18"]
+[ext_resource type="Texture2D" uid="uid://sucrbb6d24ea" path="res://assets/level/fore_and_background_assets/seahorse.png" id="2_0obik"]
+
+[resource]
+script = ExtResource("1_hov18")
+effect = ExtResource("1_eg5a0")
+max_stack = 3
+duration = 3.0
+id = &"speed_boost"
+display_name = "Speed Boost"
+icon = ExtResource("2_0obik")
+metadata/_custom_type_script = "uid://fq755crntrm3"

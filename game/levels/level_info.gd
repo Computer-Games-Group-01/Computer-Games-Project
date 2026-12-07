@@ -10,3 +10,7 @@ extends Resource
 @export_range(0.1, 1.0, 0.05) var required_rescue_ratio: float = 0.5
 ## Rules for fields placed in this level. Empty = [member PlayerController.default_rules].
 @export var field_rules: FieldRules
+## Items in the item bar at the start of the level, with their amount, in this order.
+## What does not fit ([member ItemInventory.capacity], [member ItemType.max_stack]) is
+## left out with a warning.
+@export var start_items: Dictionary[ItemType, int] = {}

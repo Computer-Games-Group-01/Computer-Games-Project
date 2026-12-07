@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoidEffectItem" format=3 uid="uid://cgp8c0k27tobg"]
+
+[ext_resource type="Resource" uid="uid://dbyl4p3f2sxqt" path="res://systems/boids/effects/invisible.tres" id="1_8qg1u"]
+[ext_resource type="Script" uid="uid://fq755crntrm3" path="res://systems/player/boid_effect_item.gd" id="1_k7y8j"]
+[ext_resource type="Texture2D" uid="uid://2yp3ubkydlw6" path="res://assets/level/fore_and_background_assets/pink_fish.png" id="2_sb8c8"]
+
+[resource]
+script = ExtResource("1_k7y8j")
+effect = ExtResource("1_8qg1u")
+max_stack = 3
+duration = 5.0
+id = &"invisible"
+display_name = "Invisibility"
+icon = ExtResource("2_sb8c8")
+metadata/_custom_type_script = "uid://fq755crntrm3"

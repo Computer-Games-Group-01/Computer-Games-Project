@@ -1,9 +1,16 @@
 [gd_resource type="Resource" script_class="LevelInfo" format=3 uid="uid://6egvh4jk5yit"]
 
 [ext_resource type="Script" uid="uid://er6bakq6ognp" path="res://levels/level_info.gd" id="1_wgjbn"]
+[ext_resource type="Script" uid="uid://dtsmcpuvhc2re" path="res://systems/player/item_type.gd" id="2_rvu1s"]
+[ext_resource type="Resource" uid="uid://cgp8c0k27tobg" path="res://systems/player/item_types/invisible.tres" id="3_s6a6q"]
+[ext_resource type="Resource" uid="uid://vbosjl568m03" path="res://systems/player/item_types/speed_boost.tres" id="4_s6a6q"]
 
 [resource]
 script = ExtResource("1_wgjbn")
 display_name = "Level 1"
 scene_path = "uid://cac8ijdhglp4i"
+start_items = Dictionary[ExtResource("2_rvu1s"), int]({
+ExtResource("3_s6a6q"): 2,
+ExtResource("4_s6a6q"): 2
+})
 metadata/_custom_type_script = "uid://er6bakq6ognp"

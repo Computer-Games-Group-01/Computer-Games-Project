@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BoidEffect" format=3 uid="uid://dbyl4p3f2sxqt"]
+
+[ext_resource type="Script" uid="uid://ss8y2vnde6m" path="res://systems/boids/boid_effect.gd" id="1_wr1ml"]
+
+[resource]
+script = ExtResource("1_wr1ml")
+id = &"invisible"
+duration = 0.0
+hidden_from = 1
+alpha = 0.35
+metadata/_custom_type_script = "uid://ss8y2vnde6m"

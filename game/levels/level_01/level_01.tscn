@@ -20,31 +20,6 @@ _data = {
 }
 point_count = 2
 
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_efa87"]
-load_path = "res://.godot/imported/stone_with_algae_animation.png-2c816d2fd9b532f1203e65855fd97d1b.ctex"
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_6hf62"]
-atlas = SubResource("CompressedTexture2D_efa87")
-region = Rect2(0, 0, 46, 46)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_kuw7y"]
-atlas = SubResource("CompressedTexture2D_efa87")
-region = Rect2(46, 0, 46, 46)
-
-[sub_resource type="SpriteFrames" id="SpriteFrames_ysnic"]
-animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_6hf62")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_kuw7y")
-}],
-"loop": 1,
-"name": &"default",
-"speed": 5.0
-}]
-
 [sub_resource type="AtlasTexture" id="AtlasTexture_gei2l"]
 atlas = ExtResource("13_ng00s")
 region = Rect2(0, 0, 15, 15)
@@ -155,49 +130,41 @@ position = Vector2(377.19998, 97.799995)
 [node name="Seagras1" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="3" unique_id=611892715]
 position = Vector2(98.6, 381.6)
 
-[node name="StoneWithAlgaeAnimated3" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="4" unique_id=1968579659]
-position = Vector2(526.19995, 700.8)
-scale = Vector2(0.99999976, 0.99999976)
-sprite_frames = SubResource("SpriteFrames_ysnic")
-autoplay = "default"
-frame_progress = 0.6931923
-speed_scale = 0.2
-
-[node name="Seagras2" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="5" unique_id=1921867265]
+[node name="Seagras2" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="4" unique_id=1921867265]
 position = Vector2(106.799995, 372.39996)
 
-[node name="Seagras3" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="6" unique_id=1621792090]
+[node name="Seagras3" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="5" unique_id=1621792090]
 position = Vector2(87.399994, 362)
 
-[node name="BirdAnimation4" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="8" unique_id=1363542614]
+[node name="BirdAnimation4" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="7" unique_id=1363542614]
 position = Vector2(313.59998, 8)
 sprite_frames = SubResource("SpriteFrames_tkjec")
 autoplay = "default"
 speed_scale = 2.0
 
-[node name="BirdAnimation3" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="9" unique_id=1305487984]
+[node name="BirdAnimation3" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="8" unique_id=1305487984]
 position = Vector2(748.4, 4.8)
 sprite_frames = SubResource("SpriteFrames_tkjec")
 autoplay = "default"
 speed_scale = 2.0
 
-[node name="BirdAnimation2" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="10" unique_id=138507503]
+[node name="BirdAnimation2" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="9" unique_id=138507503]
 position = Vector2(295.4, 11)
 sprite_frames = SubResource("SpriteFrames_tkjec")
 autoplay = "default"
 frame_progress = 0.19938159
 speed_scale = 2.0
 
-[node name="Corals2" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="11" unique_id=1276975825]
+[node name="Corals2" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="10" unique_id=1276975825]
 position = Vector2(60.799995, 352.8)
 
-[node name="Hotairballoon" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="12" unique_id=2059297035]
+[node name="Hotairballoon" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="11" unique_id=2059297035]
 position = Vector2(583.2, 15.400001)
 
-[node name="BirdAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="13" unique_id=1075904884]
+[node name="BirdAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="12" unique_id=1075904884]
 position = Vector2(525.39996, 8.599998)
 
-[node name="SeahorseAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="14" unique_id=1974911036]
+[node name="SeahorseAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="13" unique_id=1974911036]
 position = Vector2(103.2, 341)
 
 [node name="BigFishSkeleton" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="0" unique_id=1074640787]
@@ -212,11 +179,3 @@ position = Vector2(117.999985, -43.999996)
 
 [node name="StoneWithAlgaeAnimated" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="3" unique_id=1944474446]
 position = Vector2(162.8, 357.8)
-
-[node name="StoneWithAlgaeAnimated2" type="AnimatedSprite2D" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="5" unique_id=1233911696]
-position = Vector2(113.2, 668.8)
-scale = Vector2(0.99999994, 0.99999994)
-sprite_frames = SubResource("SpriteFrames_ysnic")
-autoplay = "default"
-frame_progress = 0.6931923
-speed_scale = 0.2

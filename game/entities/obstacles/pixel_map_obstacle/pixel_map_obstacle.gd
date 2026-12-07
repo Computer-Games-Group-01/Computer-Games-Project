@@ -81,7 +81,8 @@ func surface_normal(world_point: Vector2) -> Vector2:
 
 func _world_to_grid(world_point: Vector2) -> Vector2:
 	var local := to_local(world_point)
-	return (local / pixel_scale) + Vector2(_w, _h) * 0.5
+	# Grid point (x, y) is the centre of image pixel (x, y), as drawn in _draw(): hence the -0.5.
+	return (local / pixel_scale) + Vector2(_w, _h) * 0.5 - Vector2(0.5, 0.5)
 
 
 func _sample_sdf(p: Vector2) -> float:

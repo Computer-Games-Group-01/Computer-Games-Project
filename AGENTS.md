@@ -127,7 +127,7 @@ Autoloads:
 - `GameState` (`game/autoload/game_state.gd`): which level runs; order from `levels/level_list.tres`. Rule: no per-round data here; that is RoundResult.
 - `Debug` (`game/debug/debug.tscn`): reads the game only through `uses_boids`, `Events` and public BoidWorld methods. Rule: game code never depends on it. A node can offer `func debug_info() -> Dictionary` for the overlay.
 
-Global group `uses_boids` (`BoidWorld.USERS_GROUP`): members have `setup(boid_world: BoidWorld)`, called only after a level is loaded. A scene joins it through the groups of its root node (Node dock → Groups), as `spawn_zone.tscn` does; instancing the scene brings the group along. Rule: get the BoidWorld only through `setup()`.
+Global group `uses_boids` (`BoidWorld.USERS_GROUP`): members have `setup(boid_world: BoidWorld)`, called only after a level is loaded. BoidZone with all its subclasses (fields, obstacles, nets, enemies, RescueZone) and Debug join it with `add_to_group()` in `_ready()`; SpawnZone gets it from the group on the root of `spawn_zone.tscn`. Rule: get the BoidWorld only through `setup()`; a BoidZone subclass that overrides `_ready()` must call `super()`.
 
 BoidWorld (`game/systems/boids/boid_world.gd`, `boid_world.tscn`): every boid is a row in packed arrays; there is no node or object per boid. Per frame: cleanup, neighbour grid (BoidGrid), flocking on worker threads (`FlockSettings.use_threads`), groups (BoidGroups) a few times per second, then zones, steering and movement on the main thread, sinking corpses, drawing (BoidRenderer, one MultiMesh per BoidType). It sits at (0, 0), so boid positions are world positions.
 - Create/clear: `spawn(center, count, radius, type)`, `clear()`.
@@ -177,7 +177,7 @@ Levels and rounds: LevelRoot (`levels/level_root.gd`) is the root of every level
 
 HUD (`game/ui/hud/`): listens to Events, emits its own signals (`slot_pressed`, `split_requested`), never calls game logic. Look comes from theme type variations in `hotbar_theme.tres`, layout from the scenes.
 
-Debug mode (`game/debug/`, header of `debug.gd`): F3 cycles off → compact → details → tuning, F5 pause, F6 single step, Alt+click pick or follow a boid, F4 gives debug items. The tuning panel builds itself from `@export` variables. Use it to measure before and after any performance-relevant change.
+Debug mode (`game/debug/`, header of `debug.gd`): F3 cycles off → compact → detail → tuning, Shift+F3 off, F5 pause, F6 single step, Alt+click pick or follow a boid, F4 gives debug items. The tuning panel builds itself from `@export` variables. Use it to measure before and after any performance-relevant change.
 
 ## 8. Game design guardrails
 
@@ -202,11 +202,11 @@ GDScript:
 - `class_name` and `extends` first, then a `##` comment explaining the class. `##` on every export, signal and public method; reference with `[member x]`, `[method x]`, `[signal x]`, `[param x]`.
 - English identifiers and comments. Some older scripts still have German comments; do not translate them outside your task.
 - Exports: `@export_group`, ranges and units, for example `@export_range(0.0, 1000.0, 1.0, "or_greater", "suffix:px") var radius: float = 160.0`. The debug tuning panel shows new exports automatically.
-- Node references: nodes of the own scene through `@onready var x: Type = %X` (unique name); nodes outside it through `@export var x: Type`, assigned by the scene that instances it. No `$`, `get_node()` or `get_node_or_null()`.
+- Node references: nodes of the own scene through `@onready var x: Type = %X` (unique name); short paths `$X` in `enemy_type_01.gd`, `net_obstacle.gd` and `tile_terrain.gd`; `get_node_or_null()` for optional children in `rescue_zone.gd` (GoalPull) and `level_root.gd` (Spawns). Nodes the instancing scene wires in, and nodes a component needs (`lifetime` in `gravity_field.gd`, `decay_visual.gd`), through `@export var x: Type`. No long `$A/B/C` paths.
 - Prefer Godot built-ins (Timer, Tween, Curve, groups, signals, Resources, MultiMesh) over custom versions.
 
 Scenes:
-- Every game element (player, boid types, enemies, level parts, collectibles, start/goal) is its own reusable scene and is placed only by instancing its `.tscn`. Variants are inherited scenes.
+- Every game element (player, boid types, enemies, level parts, collectibles, start/goal) is its own reusable scene. Levels place it only by instancing its `.tscn`; inside a scene, a child node may carry a script directly (GoalPull in `rescue_zone.tscn` is a GravityField without Lifetime). Variants are inherited scenes.
 - Configure in the inspector, not in `_ready()`. Keep logic in the scene's own script; communicate across scenes through signals, Events or exports.
 
 Performance (hot paths: BoidWorld, every `get_force_on()`/`constrain()`, anything per boid per frame):
@@ -273,7 +273,7 @@ New gravity field type:
 - Limits through FieldRules `.tres`, not code. Check branch `75-feature-rework-gravity-fields` first.
 
 New obstacle or zone:
-- Extend Obstacle (three shape functions) or BoidZone (`get_reach`, `get_force_on`, optional `solid` + `constrain`); keep `@tool` previews guarded; give the scene root the group `uses_boids`.
+- Extend Obstacle (three shape functions) or BoidZone (`get_reach`, `get_force_on`, optional `solid` + `constrain`); keep `@tool` previews guarded; BoidZone joins `uses_boids` in `_ready()`, so an override of `_ready()` calls `super()`.
 - Terrain is painted on the Walls TileMapLayer (section 7); no new workarounds for drawn PNG maps.
 
 New enemy:
@@ -294,7 +294,7 @@ New level (in Godot):
 Placing a scene in a level (zones, enemies, obstacles):
 - Select the container in the Scene dock → Instantiate Child Scene (chain icon, Ctrl+Shift+A) → pick the `.tscn`.
 - Spawns ← `entities/zones/spawn_zone/spawn_zone.tscn`, Goals ← `entities/zones/rescue_zone/rescue_zone.tscn`, Enemies ← `entities/enemies/type_01/enemy_type_01.tscn`, Obstacles ← `net_obstacle.tscn`, `circle_obstacle.tscn`, `rect_obstacle.tscn` in `entities/obstacles/`.
-- Never Add Child Node (Ctrl+A) with a class name such as SpawnZone or RescueZone: it attaches only the script, without the scene's child nodes (RescueZone's GoalPull), groups and default values, so a bare SpawnZone never spawns. In the `.tscn` such a node has `type=` and `script =` instead of `instance=`.
+- Never Add Child Node (Ctrl+A) with a class name such as SpawnZone or RescueZone: it attaches only the script, without the scene's child nodes (RescueZone's GoalPull), groups set in the scene and default values, so a bare SpawnZone never spawns. In the `.tscn` such a node has `type=` and `script =` instead of `instance=`.
 - Move and set up the instance in the Inspector (SpawnZone `boid_count`, `radius`, `boid_type`; RescueZone `radius`, Pull group). A change for every level belongs in the source scene, not in Editable Children.
 
 UI/HUD element:
@@ -381,7 +381,8 @@ This section guides the humans; agents only prepare text unless explicitly allow
 - `project.godot` conflicts easily: change it only with team agreement, one change at a time.
 - Docs drift: any doc in `docs/` or `README.md` can be outdated. Check against the code.
 - Node-based boids (`boid.tscn`, `swarm.gd`) were replaced by BoidWorld in #49: never reintroduce nodes per boid.
-- Add Child Node with a class name (SpawnZone, RescueZone, Enemy) adds only the script, not the scene: no groups, no child nodes such as GoalPull. Only instance the `.tscn` (section 11).
+- A BoidZone subclass overriding `_ready()` without `super()` never joins `uses_boids`.
+- Add Child Node with a class name (SpawnZone, RescueZone, Enemy) adds only the script, not the scene: SpawnZone never joins `uses_boids`, RescueZone has no GoalPull, Enemy has no Visual. Only instance the `.tscn` (section 11).
 - `@tool` scripts run in the editor; unguarded runtime code can change scenes while editing.
 - BoidRenderer uses fixed layer bounds (`LAYER_AABB`); removing them makes boids vanish when the camera leaves the spawn area.
 - F5/F6 run the project or scene in the editor, but are pause and single step inside the running game.
@@ -418,7 +419,7 @@ Update rule:
 - Do not rely on this file completely: it is only as current as its last update. The code wins.
 - Keep it under about 450 lines: stable rules only; dated items only in section 16; delete what is done.
 - Larger changes to the rules go through a branch and PR, or are agreed on Discord and made by the Scrum Master.
-- Last verified on 2026-12-04 against `main` including #96 (code state `f009cc8`); levels, terrain and zones re-checked on 2026-12-06 on `feature/tilemap`.
+- Last verified on 2026-12-04 against `main` including #96 (code state `f009cc8`); levels, terrain, zones, `uses_boids`, node references and debug keys re-checked on 2026-12-07 on `feature/tilemap` (`92a1303`).
 
 Pointer files (they only send each tool here; content lives in this file):
 - Claude Code: `CLAUDE.md` (imports `@AGENTS.md`).

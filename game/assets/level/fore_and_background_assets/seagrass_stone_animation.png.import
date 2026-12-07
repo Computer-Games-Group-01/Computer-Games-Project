@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2yp3ubkydlw6"
-path="res://.godot/imported/pink_fish.png-c3d346ab6cbfc37b108600fc52018e90.ctex"
+uid="uid://bisv75kfh758w"
+path="res://.godot/imported/seagrass_stone_animation.png-ac7d7e6e0e16ef7f099c872fe626b7ca.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/level/fore_and_background_assets/pink_fish.png"
-dest_files=["res://.godot/imported/pink_fish.png-c3d346ab6cbfc37b108600fc52018e90.ctex"]
+source_file="res://assets/level/fore_and_background_assets/seagrass_stone_animation.png"
+dest_files=["res://.godot/imported/seagrass_stone_animation.png-ac7d7e6e0e16ef7f099c872fe626b7ca.ctex"]
 
 [params]
 

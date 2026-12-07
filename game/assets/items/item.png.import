@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://x2nhsquqywbl"
-path="res://.godot/imported/stone_with_algae_animation.png-2c816d2fd9b532f1203e65855fd97d1b.ctex"
+uid="uid://bfnqy7w1v6ddl"
+path="res://.godot/imported/item.png-c4414fd8690c9af72046842b3654644a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/level/fore_and_background_assets/stone_with_algae_animation.png"
-dest_files=["res://.godot/imported/stone_with_algae_animation.png-2c816d2fd9b532f1203e65855fd97d1b.ctex"]
+source_file="res://assets/items/item.png"
+dest_files=["res://.godot/imported/item.png-c4414fd8690c9af72046842b3654644a.ctex"]
 
 [params]
 

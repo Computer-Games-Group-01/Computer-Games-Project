@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4b7ew7jo6akv"
-path="res://.godot/imported/stone_with_algae.png-0cffd0afa2174c3852868c9bb941b49d.ctex"
+uid="uid://bwq545a4t1uv5"
+path="res://.godot/imported/seahorse_animation.png-9869eff5fc516bbb33fb41b5f1d57dc2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/level/fore_and_background_assets/stone_with_algae.png"
-dest_files=["res://.godot/imported/stone_with_algae.png-0cffd0afa2174c3852868c9bb941b49d.ctex"]
+source_file="res://assets/level/fore_and_background_assets/seahorse_animation.png"
+dest_files=["res://.godot/imported/seahorse_animation.png-9869eff5fc516bbb33fb41b5f1d57dc2.ctex"]
 
 [params]
 

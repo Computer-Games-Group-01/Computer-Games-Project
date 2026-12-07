@@ -1,21 +1,15 @@
 [gd_scene format=3 uid="uid://m8hlww5uhygp"]
 
 [ext_resource type="Script" uid="uid://cajksi1xc2iyr" path="res://levels/level_root.gd" id="1_hk6b7"]
-[ext_resource type="Texture2D" uid="uid://2yp3ubkydlw6" path="res://assets/level/fore_and_background_assets/pink_fish.png" id="2_5f4n4"]
-[ext_resource type="Texture2D" uid="uid://cudwx2tvmx4de" path="res://assets/level/fore_and_background_assets/big_fish_skeleton.png" id="2_nmr65"]
-[ext_resource type="Texture2D" uid="uid://b57l1scqp04h6" path="res://assets/level/fore_and_background_assets/sand_algae.png" id="3_twsyw"]
-[ext_resource type="Texture2D" uid="uid://c0k7ee7vnltcc" path="res://assets/level/fore_and_background_assets/fish_skeleton.png" id="3_vmt1o"]
+[ext_resource type="Texture2D" uid="uid://di1kv2lpruoct" path="res://assets/level/fore_and_background_assets/big_fish_skeleton.png" id="2_nmr65"]
+[ext_resource type="Texture2D" uid="uid://bt6nfr74rbctq" path="res://assets/level/fore_and_background_assets/fish_skeleton.png" id="3_vmt1o"]
 [ext_resource type="Texture2D" uid="uid://b7lo6j0h6o002" path="res://assets/level/fore_and_background_assets/waterbubbles.png" id="6_twsyw"]
 [ext_resource type="Texture2D" uid="uid://brmhoaft02kk4" path="res://assets/level/fore_and_background_assets/rock_with_algae.png" id="7_6hf62"]
 [ext_resource type="Texture2D" uid="uid://bccnpxabt6dih" path="res://assets/level/fore_and_background_assets/turtle.png" id="7_kuw7y"]
 [ext_resource type="Texture2D" uid="uid://br2g45s8pxkuo" path="res://assets/level/fore_and_background_assets/bird_animation.png" id="8_gei2l"]
-[ext_resource type="Texture2D" uid="uid://ddp6c26g3val6" path="res://assets/level/fore_and_background_assets/seahorse.png" id="8_kuw7y"]
 [ext_resource type="Texture2D" uid="uid://b4b3p37gdtyop" path="res://assets/level/fore_and_background_assets/seagras1.png" id="9_ls7uu"]
-[ext_resource type="Texture2D" uid="uid://bsc6mythixmdc" path="res://assets/level/fore_and_background_assets/treasure_chest.png" id="9_vy5pf"]
 [ext_resource type="Texture2D" uid="uid://d2fy2p7iy8hdf" path="res://assets/level/fore_and_background_assets/Seagras2.png" id="10_k4ml4"]
-[ext_resource type="Texture2D" uid="uid://b4b7ew7jo6akv" path="res://assets/level/fore_and_background_assets/stone_with_algae.png" id="10_ls7uu"]
 [ext_resource type="Texture2D" uid="uid://n8qx21rcl6vh" path="res://assets/level/fore_and_background_assets/seagras3.png" id="11_p78dx"]
-[ext_resource type="Texture2D" uid="uid://x2nhsquqywbl" path="res://assets/level/fore_and_background_assets/stone_with_algae_animation.png" id="11_twsyw"]
 [ext_resource type="Script" uid="uid://baml0gc8sax33" path="res://levels/tile_terrain.gd" id="12_da5si"]
 [ext_resource type="Texture2D" uid="uid://vtf3jsd1wggf" path="res://assets/level/fore_and_background_assets/corals1.png" id="12_efa87"]
 [ext_resource type="Texture2D" uid="uid://mj3dquogiboe" path="res://assets/level/fore_and_background_assets/Corals2.png" id="13_1qmeu"]
@@ -23,6 +17,8 @@
 [ext_resource type="Texture2D" uid="uid://d08w6tg0nma8c" path="res://assets/level/fore_and_background_assets/key.png" id="14_gei2l"]
 [ext_resource type="PackedScene" uid="uid://cnrvx5ei7qcwg" path="res://entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn" id="14_ts4ud"]
 [ext_resource type="Texture2D" uid="uid://croqhorxtcafy" path="res://assets/level/fore_and_background_assets/hotairballoon.png" id="15_2jxda"]
+[ext_resource type="Texture2D" uid="uid://bbpxe3cp1a0m" path="res://assets/level/fore_and_background_assets/seahorse_animation_new.png" id="16_8yh2n"]
+[ext_resource type="Texture2D" uid="uid://bisv75kfh758w" path="res://assets/level/fore_and_background_assets/seagrass_stone_animation.png" id="18_p78dx"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gei2l"]
 atlas = ExtResource("8_gei2l")
@@ -60,29 +56,40 @@ animations = [{
 "speed": 5.0
 }]
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_2jxda"]
+atlas = ExtResource("16_8yh2n")
+region = Rect2(0, 0, 13, 20)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_ryh06"]
-atlas = ExtResource("8_kuw7y")
-region = Rect2(0, 0, 32, 32)
+atlas = ExtResource("16_8yh2n")
+region = Rect2(13, 0, 13, 20)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_pycra"]
-atlas = ExtResource("8_kuw7y")
-region = Rect2(32, 0, 32, 32)
+atlas = ExtResource("16_8yh2n")
+region = Rect2(26, 0, 13, 20)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_hp1y2"]
-atlas = ExtResource("8_kuw7y")
-region = Rect2(64, 0, 32, 32)
+atlas = ExtResource("16_8yh2n")
+region = Rect2(39, 0, 13, 20)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_vbf2v"]
-atlas = ExtResource("8_kuw7y")
-region = Rect2(96, 0, 32, 32)
+atlas = ExtResource("16_8yh2n")
+region = Rect2(52, 0, 13, 20)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_d62qi"]
-atlas = ExtResource("8_kuw7y")
-region = Rect2(128, 0, 32, 32)
+atlas = ExtResource("16_8yh2n")
+region = Rect2(65, 0, 13, 20)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rvogi"]
+atlas = ExtResource("16_8yh2n")
+region = Rect2(78, 0, 13, 20)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_bdhaf"]
 animations = [{
 "frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2jxda")
+}, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_ryh06")
 }, {
@@ -97,28 +104,34 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_d62qi")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rvogi")
 }],
 "loop": 1,
 "name": &"default",
 "speed": 5.0
 }]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_6hf62"]
-atlas = ExtResource("11_twsyw")
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_utrdv"]
+load_path = "res://.godot/imported/treasure_chest.png-623c55d9ceae4f49b73dffe0602b3ee2.ctex"
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_efa87"]
+atlas = ExtResource("18_p78dx")
 region = Rect2(0, 0, 46, 46)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_kuw7y"]
-atlas = ExtResource("11_twsyw")
-region = Rect2(46, 0, 46, 46)
+[sub_resource type="AtlasTexture" id="AtlasTexture_1qmeu"]
+atlas = ExtResource("18_p78dx")
+region = Rect2(0, 46, 46, 46)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_ysnic"]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_6hf62")
+"texture": SubResource("AtlasTexture_efa87")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_kuw7y")
+"texture": SubResource("AtlasTexture_1qmeu")
 }],
 "loop": 1,
 "name": &"default",
@@ -159,16 +172,8 @@ z_index = 4
 z_index = 1
 scale = Vector2(5, 5)
 
-[node name="PinkFish" type="Sprite2D" parent="BackgroundAssets" unique_id=852699925]
-position = Vector2(-16, 7)
-texture = ExtResource("2_5f4n4")
-
-[node name="SandAlgae" type="Sprite2D" parent="BackgroundAssets" unique_id=955769080]
-position = Vector2(-18.8, 25.999998)
-texture = ExtResource("3_twsyw")
-
 [node name="StoneAlgae" type="Sprite2D" parent="BackgroundAssets" unique_id=655236368]
-position = Vector2(-58, 20.8)
+position = Vector2(-23.2, 21.4)
 texture = ExtResource("7_6hf62")
 
 [node name="Bubbles" type="Sprite2D" parent="BackgroundAssets" unique_id=1331747077]
@@ -229,11 +234,7 @@ texture = ExtResource("3_vmt1o")
 
 [node name="TreasureChest" type="Sprite2D" parent="ForegroundAssets" unique_id=319501823]
 position = Vector2(75.2, -28)
-texture = ExtResource("9_vy5pf")
-
-[node name="StoneWithAlgae" type="Sprite2D" parent="ForegroundAssets" unique_id=1642755650]
-position = Vector2(113.59999, -35.999996)
-texture = ExtResource("10_ls7uu")
+texture = SubResource("CompressedTexture2D_utrdv")
 
 [node name="StoneWithAlgaeAnimated" type="AnimatedSprite2D" parent="ForegroundAssets" unique_id=1944474446]
 position = Vector2(27.799995, -54.199997)

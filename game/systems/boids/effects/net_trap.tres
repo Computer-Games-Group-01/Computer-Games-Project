@@ -10,5 +10,5 @@ reapply = 2
 speed_scale = 0.45
 flocking = 0.0
 fields = 0.0
-hidden_from = 4
+hidden_from = 5
 metadata/_custom_type_script = "uid://ss8y2vnde6m"

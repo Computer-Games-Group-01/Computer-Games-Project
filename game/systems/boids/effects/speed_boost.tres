@@ -6,7 +6,10 @@
 script = ExtResource("1_1hq7m")
 id = &"speed_boost"
 duration = 0.0
-speed_scale = 3.0
+speed_scale = 1.7
+accel_scale = 4.0
+steer = 1
+steer_strength = 500.0
 hidden_from = 2
 tint = Color(0.99267524, 1, 0.8677796, 1)
 metadata/_custom_type_script = "uid://ss8y2vnde6m"

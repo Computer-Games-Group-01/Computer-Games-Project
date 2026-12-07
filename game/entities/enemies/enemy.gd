@@ -57,6 +57,13 @@ const ARRIVE_DISTANCE := 6.0
 ## Minimum horizontal speed before the visual turns around.
 ## Prevents flickering while chasing almost vertically.
 @export_range(0.0, 200.0, 1.0, "suffix:px/s") var flip_min_speed: float = 20.0
+## Body radius (px) against walls and rocks: the centre keeps this distance from every solid
+## zone; nets do not block. Only for movement; which boids die is decided by [member kill_radius].
+## 0 = only the centre collides. Blue circle in the editor.
+@export_range(0.0, 300.0, 1.0, "or_greater", "suffix:px") var collision_radius: float = 32.0:
+	set(v):
+		collision_radius = v
+		queue_redraw()
 ## Direction the enemy faces at the start (also decides where a vision cone points while it stands still).
 @export var start_facing_left: bool = false:
 	set(v):
@@ -117,6 +124,8 @@ const ARRIVE_DISTANCE := 6.0
 	set(v):
 		kills_boids = v
 		queue_redraw()
+## Radius (px) around [member kill_offset] in which boids die. Walls and rocks use
+## [member collision_radius] instead.
 @export_range(0.0, 200.0, 1.0, "or_greater", "suffix:px") var kill_radius: float = 40.0:
 	set(v):
 		kill_radius = v
@@ -428,7 +437,7 @@ func _update_state(stunned: bool) -> void:
 	elif state == State.CHASE or state == State.STUNNED:
 		next = State.RETURN
 	elif state == State.RETURN:
-		if global_position.distance_to(_patrol_anchor()) <= ARRIVE_DISTANCE:
+		if global_position.distance_to(_reachable(_patrol_anchor())) <= ARRIVE_DISTANCE:
 			next = _rest_state()
 	else:
 		next = _rest_state()
@@ -481,7 +490,7 @@ func _move(delta: float, stunned: bool) -> void:
 			State.PATROL:
 				desired = _patrol_velocity(delta, patrol_speed * mult)
 			State.IDLE, State.RETURN:
-				desired = _steer_to(_patrol_anchor(), patrol_speed * mult, delta)
+				desired = _steer_to(_reachable(_patrol_anchor()), patrol_speed * mult, delta)
 	if acceleration > 0.0:
 		_vel = _vel.move_toward(desired, acceleration * delta)
 	else:
@@ -490,6 +499,7 @@ func _move(delta: float, stunned: bool) -> void:
 	_update_push(delta)
 	global_position += (_vel + _push) * delta
 	if boids != null:
+		global_position = _reachable(global_position)
 		global_position = global_position.clamp(boids.world_rect.position, boids.world_rect.end)
 
 
@@ -558,6 +568,7 @@ func _wander_velocity(delta: float, speed: float) -> Vector2:
 	if not _has_wander_goal:
 		_wander_goal = _home + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * wander_radius
 		if boids != null:
+			_wander_goal = _reachable(_wander_goal)
 			_wander_goal = _wander_goal.clamp(boids.world_rect.position, boids.world_rect.end)
 		_has_wander_goal = true
 	if global_position.distance_to(_wander_goal) <= ARRIVE_DISTANCE:
@@ -577,6 +588,10 @@ func _steer_to(point: Vector2, speed: float, delta: float) -> Vector2:
 	if acceleration > 0.0:
 		cap = minf(cap, sqrt(2.0 * acceleration * dist))
 	return offset / dist * cap
+
+## [param point] moved out of walls and rocks, so the enemy can actually get there.
+func _reachable(point: Vector2) -> Vector2:
+	return boids.push_out_of_solid_zones(point, collision_radius) if boids != null else point
 
 
 ## Gravity fields push, they do not steer: the push fades by itself and the enemy walks back.
@@ -643,6 +658,8 @@ func _draw() -> void:
 			if t.kills:
 				draw_circle(c, t.radius, Color(1, 0.25, 0.25, 0.6))
 			draw_arc(c, t.radius, 0.0, TAU, 48, Color(t.debug_color, 0.6), 2.0 * px, true)
+	if collision_radius > 0.0:
+		draw_arc(Vector2.ZERO, collision_radius, 0.0, TAU, 32, Color(0.4, 0.7, 1.0, 0.6), 1.5 * px, true)
 	if kills_boids:
 		draw_circle(_zone_local(kill_offset), kill_radius, Color(1, 0.25, 0.25, 0.9))
 

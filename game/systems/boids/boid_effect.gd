@@ -38,10 +38,6 @@ enum Perceiver {
 @export_group("Movement")
 ## Multiplies the boid's minimum and maximum speed.
 @export_range(0.0, 5.0, 0.05, "suffix:×") var speed_scale: float = 1.0
-## Multiplies the accelerations from flocking, fields and the world border, so a faster boid
-## still turns as tightly. speed_scale² keeps the paths the same, only faster.
-## Same priority rule as [member speed_scale]. [member steer_strength] is not scaled.
-@export_range(0.0, 25.0, 0.05, "or_greater", "suffix:×") var accel_scale: float = 1.0
 ## Share of the flocking rules that stays active. 0 = ignores its neighbours.
 @export_range(0.0, 1.0, 0.05) var flocking: float = 1.0
 ## Share of fields and zones that stays active. 0 = fields do not move the boid.

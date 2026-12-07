@@ -125,7 +125,7 @@ Running Godot can write files; run `git status` afterwards and report unexpected
 
 ## 7. Architecture and key concepts
 
-Flow: `main/main.tscn` loads the current level from GameState and connects HUD and World. `World.load_level()` (`main/world.gd`) adds the level, sets `BoidWorld.world_rect` to the level's `get_swim_area()` and the camera bounds to its full `world_rect`, calls `setup(boid_world)` on the group `uses_boids`, resets the PlayerController with the level's FieldRules, starts RoundRules and emits `Events.level_started`. `unload_level()` frees the level and placed fields and calls `BoidWorld.clear()`.
+Flow: `main/main.tscn` loads the current level from GameState and connects HUD and World. `World.load_level()` (`main/world.gd`) adds the level, sets `BoidWorld.world_rect` and the camera bounds, calls `setup(boid_world)` on the group `uses_boids`, resets the PlayerController with the level's FieldRules, starts RoundRules and emits `Events.level_started`. `unload_level()` frees the level and placed fields and calls `BoidWorld.clear()`.
 
 Autoloads:
 
@@ -138,7 +138,7 @@ Global group `uses_boids` (`BoidWorld.USERS_GROUP`): members have `setup(boid_wo
 BoidWorld (`game/systems/boids/boid_world.gd`, `boid_world.tscn`): every boid is a row in packed arrays; there is no node or object per boid. Per frame: cleanup, neighbour grid (BoidGrid), flocking on worker threads (`FlockSettings.use_threads`), groups (BoidGroups) a few times per second, then zones, steering and movement on the main thread, sinking corpses, drawing (BoidRenderer, one MultiMesh per BoidType). It sits at (0, 0), so boid positions are world positions.
 
 - Create/clear: `spawn(center, count, radius, type)`, `clear()`.
-- Query: `query_circle(center, radius, perceiver)`, `nearest(...)` (lures first, `-1` = none), `can_notice(i, perceiver)`, `is_lure(i)`, `position_of(i)`, `id_of(i)`, `index_of(id)` (`-1` = gone), `boid_count()`, `field_force_on(view)` (field pull on non-boids, e.g. enemies), `push_out_of_solid_zones(point, radius)` (point moved out of every enabled solid zone, e.g. enemies out of walls).
+- Query: `query_circle(center, radius, perceiver)`, `nearest(...)` (lures first, `-1` = none), `can_notice(i, perceiver)`, `is_lure(i)`, `position_of(i)`, `id_of(i)`, `index_of(id)` (`-1` = gone), `boid_count()`, `field_force_on(view)` (field pull on non-boids, e.g. enemies).
 - Change: `kill(indices)`, `rescue(indices)`, `apply_effect(i, effect, target)`, `apply_effect_to_group(group, effect, target)`, `remove_effect(i, id)`, `remove_effect_from_all(id)`.
 - Perceivers (`BoidEffect.hidden_from`): Enemies do not see, chase or kill the boid; Hazards: nets do not catch it and let it go if caught (no other code reads Hazards yet); Boids ignore it when flocking.
 - Groups: `selected_group`, `select_next_group()`, `group_ids()`, `group_size/center/velocity/radius/color/courage(group)`.
@@ -165,12 +165,12 @@ Data resources (prefer new `.tres` over new code):
 - FlockSettings (`flock_settings.gd`, `settings/default_flock_settings.tres`): values per world.
 - Rule: `.tres` edits during play apply only after `reload_settings()` (the debug tuning panel calls it). Never modify a loaded resource at runtime; it is shared by every user.
 
-Zones (`game/entities/zones/boid_zone.gd`, `@tool`): base for everything that acts on boids. Override `get_reach()` and `get_force_on(boid) -> Vector2` (acceleration in px/s²); for hard collision set `solid = true` and override `constrain(boid)` (boids) and `push_out(point, radius)` (non-boids such as enemies; the BoidZone default lets them pass).
+Zones (`game/entities/zones/boid_zone.gd`, `@tool`): base for everything that acts on boids. Override `get_reach()` and `get_force_on(boid) -> Vector2` (acceleration in px/s²); for hard collision set `solid = true` and override `constrain(boid)`.
 
 - GravityField (`entities/fields/gravity_field/`): attraction and optional orbit; subclasses override `_compute_force()` and `_draw()`. Optional children Lifetime (expiry) and DecayVisual (fade). BlackHole is an inherited scene; `tear_field.tscn` is used by SwarmCommands.
-- Obstacle (`entities/obstacles/obstacle.gd`): implement `surface_distance()`, `surface_normal()`, `bounding_radius()`; keep node scale at (1, 1), size through exports. `constrain()` and `push_out()` are built from these, so every obstacle (rocks, PNG maps, the TileMap WallCollision) blocks boids and enemies; nets are no Obstacle and let enemies pass.
+- Obstacle (`entities/obstacles/obstacle.gd`): implement `surface_distance()`, `surface_normal()`, `bounding_radius()`; keep node scale at (1, 1), size through exports.
 - NetObstacle (`entities/obstacles/net_obstacle/`): with `box_texture` a one-way trap box; caught boids get `trap_effect` (`net_trap.tres`) and `constrain()` keeps them inside until hazards no longer notice them.
-- Enemy (`entities/enemies/enemy.gd`, `@tool`): template for every enemy, set up through exports: movement mode (STATIC, PATH, POINTS, WANDER), vision, kill zone, `effect_triggers` (EnemyEffectTrigger resources: aura or on-enter effect, optional kill), scare field, optional pull by gravity fields. States IDLE, PATROL, CHASE, RETURN, STUNNED, DEAD. Behaviour that differs overrides the hooks at the bottom (`_find_target()`, `_on_...()`). Needs a child Node2D "Visual" (configuration warning). Swordfish is an inherited scene of `enemy_base.tscn`; anglerfish uses `enemy.gd` directly. Walls: after every move the enemy is pushed out of solid zones by `collision_radius` (blue circle; `kill_radius` only decides which boids die), and IDLE/RETURN targets and wander goals inside walls are moved to their edge, so it cannot hang there.
+- Enemy (`entities/enemies/enemy.gd`, `@tool`): template for every enemy, set up through exports: movement mode (STATIC, PATH, POINTS, WANDER), vision, kill zone, `effect_triggers` (EnemyEffectTrigger resources: aura or on-enter effect, optional kill), scare field, optional pull by gravity fields. States IDLE, PATROL, CHASE, RETURN, STUNNED, DEAD. Behaviour that differs overrides the hooks at the bottom (`_find_target()`, `_on_...()`). Needs a child Node2D "Visual" (configuration warning). Swordfish is an inherited scene of `enemy_base.tscn`; anglerfish uses `enemy.gd` directly.
 - RescueZone (goal, optional child GravityField "GoalPull"). SpawnZone (Marker2D, not a BoidZone) spawns its swarm in `setup()`.
 - PixelMapObstacle: image pixels with alpha ≥ `alpha_threshold` are wall, turned into a signed distance field. The image is centred on the node with `pixel_scale` world px per pixel; grid point (x, y) is the centre of pixel (x, y).
 - Rule: `@tool` code runs in the editor; guard runtime logic with `Engine.is_editor_hint()`.
@@ -184,7 +184,7 @@ Player and rules (`game/systems/player/`):
 - `reset(rules, start_items)` (called by World) fills the item bar with `LevelInfo.start_items`.
 - SwarmCommands: split, merge, next group. InputActions and ItemIds: use their constants, never action names or ids as text.
 
-Levels and rounds: LevelRoot (`levels/level_root.gd`) is the root of every level and has `info: LevelInfo`, `world_rect` (whole level area including any sky: camera limits, area of the collision bake) and an optional water surface (`has_water_surface`, `water_surface_y`; blue line in the editor, drawn by an internal child that is never saved). `get_swim_area()` is `world_rect` cut off at the surface; World hands it to BoidWorld as its `world_rect`, so boids (pushed back within `FlockSettings.boundary_margin`, 300 px, of its edge) and enemies (clamped) stay inside it. A level started with F6 restarts through Main. LevelInfo holds display name, scene path, `required_rescue_ratio`, field rules, start items. RoundRules decides win or loss and reports through Events; RoundResult counts rescued, died, remaining, time and item uses. Rule: a level provides content and data only; simulation, camera, rules and HUD come from World.
+Levels and rounds: LevelRoot (`levels/level_root.gd`) is the root of every level and has `info: LevelInfo` and `world_rect` (camera limits, boid area, area of the collision bake; boids are pushed back within `FlockSettings.boundary_margin`, 300 px, of its edge). A level started with F6 restarts through Main. LevelInfo holds display name, scene path, `required_rescue_ratio`, field rules, start items. RoundRules decides win or loss and reports through Events; RoundResult counts rescued, died, remaining, time and item uses. Rule: a level provides content and data only; simulation, camera, rules and HUD come from World.
 
 - `level_base.tscn` provides these containers (z_index in brackets, BoidWorld is 3). Their position adds to every child: leave them at (0, 0).
 - Terrain (2, TileTerrain `levels/tile_terrain.gd`): Background (Sprite2D, `z_index = -2`, so 0 overall), Walls (TileMapLayer, `levels/tiles/terrain_tileset.tres`: 32 px tiles, terrain set 0 "Wall", physics layer 0 on collision layer 1), WallCollision (PixelMapObstacle).
@@ -303,21 +303,21 @@ New gravity field type:
 
 New obstacle or zone:
 
-- Extend Obstacle (three shape functions) or BoidZone (`get_reach`, `get_force_on`, optional `solid` + `constrain`, plus `push_out` if it should block enemies); keep `@tool` previews guarded; BoidZone joins `uses_boids` in `_ready()`, so an override of `_ready()` calls `super()`.
+- Extend Obstacle (three shape functions) or BoidZone (`get_reach`, `get_force_on`, optional `solid` + `constrain`); keep `@tool` previews guarded; BoidZone joins `uses_boids` in `_ready()`, so an override of `_ready()` calls `super()`.
 - Terrain is painted on the Walls TileMapLayer (section 7); no new workarounds for drawn PNG maps.
 
 New enemy:
 
 - Right-click `entities/enemies/enemy_base.tscn` → New Inherited Scene, save as `entities/enemies/<name>_enemy/<name>_enemy.tscn`; sprite on `Visual/Sprite`, art facing right.
 - Set it up through the exports of `enemy.gd` (movement, vision, attack, effect triggers, scare field); the chase speed must exceed the boid speed.
-- New behaviour only by extending `enemy.gd` and overriding its hooks. Toward boids use only `query_circle(..., BoidEffect.Perceiver.ENEMIES)`, `nearest(...)`, `position_of()`, `kill()`, `apply_effect()`; for its own movement `field_force_on()`, `push_out_of_solid_zones()` and `world_rect`; scare boids through `get_force_on()`. Set `collision_radius` to the body size.
+- New behaviour only by extending `enemy.gd` and overriding its hooks. Toward boids use only `query_circle(..., BoidEffect.Perceiver.ENEMIES)`, `nearest(...)`, `position_of()`, `kill()`, `apply_effect()`; scare boids through `get_force_on()`.
 - Keep perception and actions separate from the decision logic so RL can replace it later. Agree the interface with the RL role first; written drafts of it are proposals.
 
 New level (in Godot):
 
 1. FileSystem: new folder `levels/level_<nn>/`. Right-click `levels/level_base.tscn` → New Inherited Scene, rename the root to `Level<nn>`, save as `levels/level_<nn>/level_<nn>.tscn`.
 2. Right-click the folder in the FileSystem dock → Create New → Resource → LevelInfo, save as `level_<nn>.tres`; set `display_name`, `scene_path` (the `.tscn`), `required_rescue_ratio`, optionally `field_rules` (empty = `PlayerController.default_rules`) and `start_items` (item → amount in the item bar).
-3. Root node: `info` = that `.tres`; `world_rect` = whole level area, sky included. It must contain every wall tile (tiles outside get no collision) and leave at least 300 px between open water and its edge. A smaller rect bakes faster. With a sky: tick `has_water_surface` and set `water_surface_y` to the water line (blue line); boids and enemies stay below it, the camera still shows the sky. Place enemies, their patrol points and paths in open water: PATROL itself is not corrected for walls.
+3. Root node: `info` = that `.tres`; `world_rect` = play area. It must contain every wall tile (tiles outside get no collision) and leave at least 300 px between open water and its edge. A smaller rect bakes faster.
 4. Walls: select `Terrain/Walls`, bottom panel TileMap → Terrains → terrain set 0, "Wall" → paint (right-click erases); the autotiler picks the pieces. Never scale Terrain or Walls: the bake ignores scale.
 5. Optional picture behind everything: texture on `Terrain/Background` (keep `z_index = -2`), e.g. 1280×720 art with scale 5, Centered off, at (0, 0).
 6. Content: instance scenes into the containers (next playbook); at least one SpawnZone and one RescueZone.

@@ -74,9 +74,3 @@ func constrain(boid: Boid) -> void:
 	var into := boid.velocity.dot(n)
 	if into < 0.0:
 		boid.velocity -= n * into
-
-func push_out(point: Vector2, radius: float) -> Vector2:
-	var d := surface_distance(point)
-	if d >= radius:
-		return point
-	return point + surface_normal(point) * (radius - d)

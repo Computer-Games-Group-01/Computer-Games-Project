@@ -79,7 +79,6 @@ var _alive := PackedByteArray()
 var _tint := PackedColorArray()
 # --- Effect cache per boid, rebuilt in _refresh_fx() when an effect starts or ends. ---
 var _fx_speed := PackedFloat32Array()
-var _fx_accel := PackedFloat32Array()
 var _fx_flock := PackedFloat32Array()
 var _fx_fields := PackedFloat32Array()
 var _fx_drag := PackedFloat32Array()
@@ -251,19 +250,6 @@ func field_force_on(view: Boid) -> Vector2:
 			continue
 		total += zone.get_force_on(view)
 	return total
-
-## [param point] moved out of every enabled solid zone (walls, rocks; nets let it pass), for a
-## body of [param radius]. For things that are not boids, e.g. enemies.
-func push_out_of_solid_zones(point: Vector2, radius: float) -> Vector2:
-	var p := point
-	for zone in _zones:
-		if not zone.enabled or not zone.solid:
-			continue
-		var reach := zone.get_reach() + radius
-		if p.distance_squared_to(zone.global_position) > reach * reach:
-			continue
-		p = zone.push_out(p, radius)
-	return p
 
 ## Position of a boid returned by query_circle().
 func position_of(index: int) -> Vector2:
@@ -772,8 +758,7 @@ func _move(delta: float) -> void:
 				external += zones[k].get_force_on(_view)
 			external = (external * fields).limit_length(s.max_external_force)
 
-		var accel := (_flock[i] + _boundary_force(p) + external) * _fx_accel[i] \
-				+ _steer_force(i, p, v)
+		var accel := _flock[i] + _boundary_force(p) + external + _steer_force(i, p, v)
 		v += accel * delta
 
 		# Drag slows down softly and lifts the minimum speed (e.g. caught in a net).
@@ -979,7 +964,6 @@ func _resize(n: int) -> void:
 	_alive.resize(n)
 	_tint.resize(n)
 	_fx_speed.resize(n)
-	_fx_accel.resize(n)
 	_fx_flock.resize(n)
 	_fx_fields.resize(n)
 	_fx_drag.resize(n)
@@ -1010,7 +994,6 @@ func _copy_row(from: int, to: int) -> void:
 	_alive[to] = _alive[from]
 	_tint[to] = _tint[from]
 	_fx_speed[to] = _fx_speed[from]
-	_fx_accel[to] = _fx_accel[from]
 	_fx_flock[to] = _fx_flock[from]
 	_fx_fields[to] = _fx_fields[from]
 	_fx_drag[to] = _fx_drag[from]
@@ -1024,7 +1007,6 @@ func _copy_row(from: int, to: int) -> void:
 ## Effect cache of a boid without effects.
 func _reset_fx(i: int) -> void:
 	_fx_speed[i] = 1.0
-	_fx_accel[i] = 1.0
 	_fx_flock[i] = 1.0
 	_fx_fields[i] = 1.0
 	_fx_drag[i] = 0.0
@@ -1047,7 +1029,6 @@ func _refresh_fx(i: int) -> void:
 	for active: ActiveEffect in list:
 		top = maxi(top, active.effect.priority)
 	var speed := 1.0
-	var accel_mul := 1.0
 	var flock := 1.0
 	var fields := 1.0
 	var drag := 0.0
@@ -1057,7 +1038,6 @@ func _refresh_fx(i: int) -> void:
 		var e := active.effect
 		if e.priority == top:
 			speed *= e.speed_scale
-			accel_mul *= e.accel_scale
 		flock *= e.flocking
 		fields *= e.fields
 		drag = maxf(drag, e.drag)
@@ -1072,7 +1052,6 @@ func _refresh_fx(i: int) -> void:
 			flags |= FLAG_FROZEN
 		color *= Color(e.tint, e.tint.a * e.alpha)
 	_fx_speed[i] = speed
-	_fx_accel[i] = accel_mul
 	_fx_flock[i] = flock
 	_fx_fields[i] = fields
 	_fx_drag[i] = drag

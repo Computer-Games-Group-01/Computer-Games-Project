@@ -137,7 +137,7 @@ collide_with_walls = null
 wall_radius = null
 
 [node name="SwordfishPath" type="Path2D" parent="Enemies" index="3" unique_id=1886398609]
-position = Vector2(5809, -261)
+position = Vector2(5555, -261)
 curve = SubResource("Curve2D_qu0in")
 
 [node name="NetObstacle" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="0" unique_id=1804570342 instance=ExtResource("8_b3jm5")]

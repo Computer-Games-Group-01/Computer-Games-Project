@@ -122,13 +122,19 @@ z_index = 0
 
 [node name="EnemyType01" parent="Enemies" index="0" unique_id=1437521892 instance=ExtResource("14_cfw67")]
 position = Vector2(486, 2955)
+collide_with_walls = null
+wall_radius = null
 
 [node name="EnemyType02" parent="Enemies" index="1" unique_id=2067685664 instance=ExtResource("14_cfw67")]
 position = Vector2(3641, 3334)
+collide_with_walls = null
+wall_radius = null
 
 [node name="Enemy" parent="Enemies" index="2" unique_id=2003222661 node_paths=PackedStringArray("path") instance=ExtResource("11_qu0in")]
 position = Vector2(4656, 1646)
 path = NodePath("../SwordfishPath")
+collide_with_walls = null
+wall_radius = null
 
 [node name="SwordfishPath" type="Path2D" parent="Enemies" index="3" unique_id=1886398609]
 position = Vector2(5809, -261)

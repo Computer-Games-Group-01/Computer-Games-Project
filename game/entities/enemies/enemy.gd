@@ -33,6 +33,8 @@ enum PathMode {
 
 ## Distance at which a goal counts as reached.
 const ARRIVE_DISTANCE := 6.0
+## A wandering enemy that pushes against a wall for this long (s) gives up its goal.
+const WALL_STUCK_TIME := 1.0
 
 @export_group("Health")
 ## Hit points. Boids cannot hurt enemies; items, hazards or other code call take_damage().
@@ -158,6 +160,13 @@ const ARRIVE_DISTANCE := 6.0
 ## Top speed of the push alone, on top of its own movement.
 @export_range(0.0, 2000.0, 10.0, "or_greater", "suffix:px/s") var max_push_speed: float = 400.0
 
+@export_group("Walls")
+## true = solid [Obstacle]s (the tile walls, rocks) block this enemy, it slides along them.
+## An enemy on a path stops at a wall the path leads through; draw the path around it.
+@export var collide_with_walls: bool = true
+## Distance between the enemy's centre and a wall surface at which it stops: its body size.
+@export_range(0.0, 300.0, 1.0, "or_greater", "suffix:px") var wall_radius: float = 50.0
+
 ## Hit points left.
 var hp: float = 1.0
 var state: State = State.IDLE
@@ -190,6 +199,10 @@ var _trigger_inside: Array[Dictionary] = []
 ## The one Boid view handed to the gravity fields.
 var _view := Boid.new()
 var _debug_drawn: bool = false
+## Solid obstacles of the level, collected in setup().
+var _walls: Array[Obstacle] = []
+## How long (s) the enemy has been pushed out of a wall without a break.
+var _blocked_time: float = 0.0
 
 ## Holds sprite and light so both are mirrored together.
 @onready var _visual: Node2D = get_node_or_null("Visual")
@@ -212,6 +225,16 @@ func _ready() -> void:
 	_wander_pause = randf_range(wander_pause_min, maxf(wander_pause_min, wander_pause_max))
 	_last_pos = global_position
 	_reset_trigger_state()
+
+
+func setup(boid_world: BoidWorld) -> void:
+	super(boid_world)
+	# The walls are in the level like the enemy, so both are freed together.
+	_walls.clear()
+	for node in get_tree().get_nodes_in_group(BoidWorld.USERS_GROUP):
+		var wall := node as Obstacle
+		if wall != null and wall.solid:
+			_walls.append(wall)
 
 
 func _process(delta: float) -> void:
@@ -489,8 +512,33 @@ func _move(delta: float, stunned: bool) -> void:
 
 	_update_push(delta)
 	global_position += (_vel + _push) * delta
+	if collide_with_walls:
+		_collide_with_walls(delta)
 	if boids != null:
 		global_position = global_position.clamp(boids.world_rect.position, boids.world_rect.end)
+
+
+## Pushes the enemy out of every wall closer than [member wall_radius] and removes the part of
+## its movement that points into the wall, so it slides along it.
+func _collide_with_walls(delta: float) -> void:
+	var blocked := false
+	for wall in _walls:
+		var depth: float = wall_radius - wall.surface_distance(global_position)
+		if depth <= 0.0:
+			continue
+		blocked = true
+		var normal: Vector2 = wall.surface_normal(global_position)
+		global_position += normal * depth
+		_vel -= normal * minf(_vel.dot(normal), 0.0)
+		_push -= normal * minf(_push.dot(normal), 0.0)
+	_blocked_time = _blocked_time + delta if blocked else 0.0
+
+
+func _inside_wall(point: Vector2) -> bool:
+	for wall in _walls:
+		if wall.surface_distance(point) < wall_radius:
+			return true
+	return false
 
 
 func _chase_goal() -> Vector2:
@@ -556,12 +604,19 @@ func _wander_velocity(delta: float, speed: float) -> Vector2:
 		_wander_pause -= delta
 		return Vector2.ZERO
 	if not _has_wander_goal:
-		_wander_goal = _home + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * wander_radius
-		if boids != null:
-			_wander_goal = _wander_goal.clamp(boids.world_rect.position, boids.world_rect.end)
+		# A few tries, so the goal does not lie inside a wall.
+		for _try in 8:
+			_wander_goal = _home + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * wander_radius
+			if boids != null:
+				_wander_goal = _wander_goal.clamp(boids.world_rect.position, boids.world_rect.end)
+			if not collide_with_walls or not _inside_wall(_wander_goal):
+				break
 		_has_wander_goal = true
-	if global_position.distance_to(_wander_goal) <= ARRIVE_DISTANCE:
+	var arrived := global_position.distance_to(_wander_goal) <= ARRIVE_DISTANCE
+	# Stuck behind a wall: take a break and pick another goal.
+	if arrived or _blocked_time > WALL_STUCK_TIME:
 		_has_wander_goal = false
+		_blocked_time = 0.0
 		_wander_pause = randf_range(wander_pause_min, maxf(wander_pause_min, wander_pause_max))
 		return Vector2.ZERO
 	return _steer_to(_wander_goal, speed, delta)

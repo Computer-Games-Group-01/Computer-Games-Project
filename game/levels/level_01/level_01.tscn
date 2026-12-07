@@ -13,7 +13,6 @@
 [ext_resource type="PackedScene" uid="uid://u0e6qxn3h1is" path="res://entities/enemies/swordfish_enemy/swordfish_enemy.tscn" id="11_qu0in"]
 [ext_resource type="PackedScene" uid="uid://ddtdft4yeopcs" path="res://entities/zones/rescue_zone/rescue_zone.tscn" id="12_ng00s"]
 [ext_resource type="Texture2D" uid="uid://br2g45s8pxkuo" path="res://assets/level/fore_and_background_assets/bird_animation.png" id="13_ng00s"]
-[ext_resource type="PackedScene" uid="uid://ce2xf7cx60hjs" path="res://entities/enemies/type_01/enemy_type_01.tscn" id="14_cfw67"]
 [ext_resource type="PackedScene" uid="uid://ce2xf7cx60hjs" path="res://entities/enemies/anglerfish_enemy/anglerfish_enemy.tscn" id="14_cfw67"]
 
 [sub_resource type="Curve2D" id="Curve2D_qu0in"]
@@ -135,7 +134,7 @@ z_index = 0
 position = Vector2(2893, 2747)
 
 [node name="EnemyType02" parent="Enemies" index="1" unique_id=2067685664 instance=ExtResource("14_cfw67")]
-position = Vector2(2324, 990)
+position = Vector2(2466, 1072)
 
 [node name="Enemy" parent="Enemies" index="2" unique_id=2003222661 node_paths=PackedStringArray("path") instance=ExtResource("11_qu0in")]
 position = Vector2(1609, 3272)
@@ -151,11 +150,11 @@ position = Vector2(793.99994, 242)
 [node name="SandAlgae" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="1" unique_id=955769080]
 position = Vector2(498.8, 696.8)
 
-[node name="Seahorse" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="2" unique_id=1625490870]
-position = Vector2(426.2, 542.8)
-
-[node name="StoneAlgae" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="3" unique_id=655236368]
+[node name="StoneAlgae" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="2" unique_id=655236368]
 position = Vector2(434.79996, 349.99997)
+
+[node name="Bubbles" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="3" unique_id=1331747077]
+position = Vector2(377.19998, 97.799995)
 
 [node name="StoneWithAlgaeAnimated3" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="4" unique_id=1968579659]
 position = Vector2(526.19995, 700.8)
@@ -165,14 +164,11 @@ autoplay = "default"
 frame_progress = 0.6931923
 speed_scale = 0.2
 
-[node name="Bubbles" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="5" unique_id=1331747077]
-position = Vector2(377.19998, 97.799995)
+[node name="Seagras1" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="6" unique_id=611892715]
+position = Vector2(98.6, 381.6)
 
-[node name="Hotairballoon" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="6" unique_id=2059297035]
-position = Vector2(583.2, 15.400001)
-
-[node name="BirdAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="7" unique_id=1075904884]
-position = Vector2(525.39996, 8.599998)
+[node name="Seagras2" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="7" unique_id=1921867265]
+position = Vector2(106.799995, 372.39996)
 
 [node name="BirdAnimation4" type="AnimatedSprite2D" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="8" unique_id=1363542614]
 position = Vector2(313.59998, 8)
@@ -192,6 +188,22 @@ sprite_frames = SubResource("SpriteFrames_tkjec")
 autoplay = "default"
 frame_progress = 0.19938159
 speed_scale = 2.0
+
+[node name="Seagras3" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="11" unique_id=1621792090]
+position = Vector2(87.399994, 362)
+
+[node name="Corals2" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="13" unique_id=1276975825]
+position = Vector2(60.799995, 352.8)
+
+[node name="Hotairballoon" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="14" unique_id=2059297035]
+position = Vector2(583.2, 15.400001)
+
+[node name="BirdAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="15" unique_id=1075904884]
+position = Vector2(525.39996, 8.599998)
+
+[node name="SeahorseAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="16" unique_id=1974911036]
+position = Vector2(425.19998, 536.2)
+speed_scale = 0.1
 
 [node name="BigFishSkeleton" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="0" unique_id=1074640787]
 position = Vector2(123.2, 374.59998)

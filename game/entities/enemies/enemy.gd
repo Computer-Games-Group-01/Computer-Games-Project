@@ -57,7 +57,6 @@ const ARRIVE_DISTANCE := 6.0
 ## Minimum horizontal speed before the visual turns around.
 ## Prevents flickering while chasing almost vertically.
 @export_range(0.0, 200.0, 1.0, "suffix:px/s") var flip_min_speed: float = 20.0
-## Direction the enemy faces at the start (also decides where a vision cone points while it stands still).
 ## Body radius (px) against walls and rocks: the centre keeps this distance from every solid
 ## zone; nets do not block. Only for movement; which boids die is decided by [member kill_radius].
 ## 0 = only the centre collides. Blue circle in the editor.
@@ -65,6 +64,7 @@ const ARRIVE_DISTANCE := 6.0
 	set(v):
 		collision_radius = v
 		queue_redraw()
+## Direction the enemy faces at the start (also decides where a vision cone points while it stands still).
 @export var start_facing_left: bool = false:
 	set(v):
 		start_facing_left = v
@@ -124,6 +124,8 @@ const ARRIVE_DISTANCE := 6.0
 	set(v):
 		kills_boids = v
 		queue_redraw()
+## Radius (px) around [member kill_offset] in which boids die. Walls and rocks use
+## [member collision_radius] instead.
 @export_range(0.0, 200.0, 1.0, "or_greater", "suffix:px") var kill_radius: float = 40.0:
 	set(v):
 		kill_radius = v

@@ -15,6 +15,7 @@ const MAIN_SCENE := "res://main/main.tscn"
 	set(v):
 		world_rect = v
 		queue_redraw()
+		_redraw_surface_guide()
 		update_configuration_warnings()
 
 @export_group("Water Surface")
@@ -24,7 +25,7 @@ const MAIN_SCENE := "res://main/main.tscn"
 @export var has_water_surface: bool = false:
 	set(v):
 		has_water_surface = v
-		queue_redraw()
+		_redraw_surface_guide()
 		update_configuration_warnings()
 ## Height (y, world coordinates) of the water surface; only used if [member has_water_surface]
 ## is on. Must lie inside [member world_rect]. Boids are pushed back within
@@ -33,7 +34,7 @@ const MAIN_SCENE := "res://main/main.tscn"
 var water_surface_y: float = 0.0:
 	set(v):
 		water_surface_y = v
-		queue_redraw()
+		_redraw_surface_guide()
 		update_configuration_warnings()
 
 ## Editor-only child that draws the water surface above all level content.

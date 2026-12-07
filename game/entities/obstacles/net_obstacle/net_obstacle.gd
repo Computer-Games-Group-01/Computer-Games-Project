@@ -6,6 +6,8 @@ extends BoidZone
 ##   * box_texture SET: one-way trap box. Boids can fly in freely, but once their position
 ##     is inside the box they can never leave again. They get [member trap_effect]
 ##     (net_trap.tres: no flocking, no fields, ignored by other boids, slow down softly).
+##     Boids that hazards cannot notice ([member BoidEffect.hidden_from] Hazards, e.g. during
+##     a speed boost) are not caught, and caught ones are let go.
 
 ## In texture pixels (old mode only). > 0 closes small holes, < 0 shrinks the area.
 @export_group("Trap box")
@@ -17,7 +19,7 @@ extends BoidZone
 ## true = if the PNG is only an outline, everything enclosed by it counts as inside, too.
 ## (The outline must be closed, otherwise nothing gets filled.)
 @export var fill_enclosed: bool = true
-## Effect a caught boid gets. Remove it with BoidWorld.remove_effect() to free the boid.
+## Effect a caught boid gets. Taken off again when the net lets the boid go.
 @export var trap_effect: BoidEffect
 ## How much speed a boid keeps when it bumps against the inside of the box (0 = none, 1 = all).
 @export_range(0.0, 1.0, 0.05) var wall_bounce: float = 1
@@ -66,16 +68,30 @@ func get_reach() -> float:
 	return _reach
 
 
-## Catches boids whose position is inside the box.
+## Lets go of caught boids that hazards no longer notice, then catches boids whose position
+## is inside the box.
 func _process(_delta: float) -> void:
 	if boids == null or _box_mask == null or trap_effect == null:
 		return
-	for i in boids.query_circle(global_position, _reach):
+	_release_unnoticed()
+	for i in boids.query_circle(global_position, _reach, BoidEffect.Perceiver.HAZARDS):
 		var id := boids.id_of(i)
 		var p := boids.position_of(i)
 		if not _caught.has(id) and _in_mask(_box_mask, _box_size, p):
 			_caught[id] = p
 			boids.apply_effect(i, trap_effect)
+
+
+## Lets go of caught boids that an effect hides from hazards (e.g. speed_boost.tres) and
+## forgets boids that died or were rescued.
+func _release_unnoticed() -> void:
+	for id: int in _caught.keys():
+		var i := boids.index_of(id)
+		if i == -1:
+			_caught.erase(id)
+		elif not boids.can_notice(i, BoidEffect.Perceiver.HAZARDS):
+			_caught.erase(id)
+			boids.remove_effect(i, trap_effect.id)
 
 
 ## Keeps boids caught by THIS box inside it. Free boids are not touched (one-way).

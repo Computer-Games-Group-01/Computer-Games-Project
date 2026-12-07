@@ -27,7 +27,8 @@ enum Perceiver {
 
 ## Unique id. Applying an effect with the same id again follows [member reapply].
 @export var id: StringName = &""
-## Seconds. 0 = until removed, e.g. while caught in a net.
+## Seconds. 0 = until removed, e.g. while caught in a net or while a [BoidEffectItem] runs
+## (then only the item's Duration counts).
 @export_range(0.0, 60.0, 0.1, "or_greater", "suffix:s") var duration: float = 5.0
 @export var reapply: Reapply = Reapply.REFRESH
 ## Only the speed_scale of the effects with the highest priority counts.
@@ -49,7 +50,9 @@ enum Perceiver {
 @export var can_move: bool = true
 
 @export_group("Perception")
-## Who no longer notices this boid. Boids = other boids ignore it when flocking.
+## Who no longer notices this boid.
+## Enemies: do not see, chase or eat it. Hazards: nets do not catch it and let it go if
+## caught. Boids: other boids ignore it when flocking.
 @export_flags("Enemies", "Hazards", "Boids") var hidden_from: int = 0
 ## Enemies prefer this boid over all others.
 @export var lure: bool = false

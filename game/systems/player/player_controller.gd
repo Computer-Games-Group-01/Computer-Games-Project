@@ -96,7 +96,8 @@ func _process(delta: float) -> void:
 
 ## Resets the input for a new level. World calls this when a level is loaded.
 ## [param rules] are the level's field rules; null = [member default_rules].
-func reset(rules: FieldRules = null) -> void:
+## [param start_items] go into the item bar ([member LevelInfo.start_items]).
+func reset(rules: FieldRules = null, start_items: Dictionary[ItemType, int] = {}) -> void:
 	_rules = rules if rules != null else default_rules
 	_dragging = null
 	_last_field = null
@@ -104,6 +105,9 @@ func reset(rules: FieldRules = null) -> void:
 	_select_type(0)
 	_inventory.reset(_rules, field_types)
 	_items.reset()
+	for type: ItemType in start_items:
+		if _items.add(type, start_items[type]) > 0:
+			push_warning("Not all start items %s fit into the item bar." % type.display_name)
 
 
 ## The selected field type. null = no field types are configured.

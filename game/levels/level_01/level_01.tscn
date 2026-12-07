@@ -76,6 +76,11 @@ rotation = 0.63529986
 scale = Vector2(5, 5)
 box_texture = ExtResource("9_upmp1")
 
+[node name="NetObstacle2" parent="Obstacles" index="1" unique_id=2022903663 instance=ExtResource("8_b3jm5")]
+position = Vector2(269, 1013)
+scale = Vector2(-5.959656, -5.959656)
+box_texture = ExtResource("9_upmp1")
+
 [node name="Fields" parent="." index="5" unique_id=556887336]
 z_index = 0
 

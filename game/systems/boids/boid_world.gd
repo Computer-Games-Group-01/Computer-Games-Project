@@ -233,6 +233,11 @@ func nearest(center: Vector2, radius: float, perceiver: int = 0) -> int:
 func is_lure(index: int) -> bool:
 	return (_fx_flags[index] & FLAG_LURE) != 0
 
+## True if [param perceiver] ([enum BoidEffect.Perceiver]) can notice boid [param index]:
+## no effect on it hides it from them. Same test as the perceiver of [method query_circle].
+func can_notice(index: int, perceiver: int) -> bool:
+	return (_fx_flags[index] & perceiver) == 0
+
 
 ## Summed acceleration of all enabled [GravityField]s at the position of [param view].
 ## For things that are not boids but should be pulled like them, e.g. enemies.
@@ -423,6 +428,12 @@ func remove_effect(index: int, effect_id: StringName) -> void:
 	if list.is_empty():
 		_effects.erase(id)
 	_refresh_fx(index)
+
+## Removes the effect with [param effect_id] from every boid that has it, e.g. when the
+## time of an item is over.
+func remove_effect_from_all(effect_id: StringName) -> void:
+	for id: int in _effects.keys():
+		remove_effect(_index_of[id], effect_id)
 
 
 # --------------------------------------------------------------------------

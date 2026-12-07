@@ -229,6 +229,22 @@ func nearest(center: Vector2, radius: float, perceiver: int = 0) -> int:
 			best_lure = lure
 	return best
 
+## True if boid [param index] carries a lure effect. Enemies prefer these boids.
+func is_lure(index: int) -> bool:
+	return (_fx_flags[index] & FLAG_LURE) != 0
+
+
+## Summed acceleration of all enabled [GravityField]s at the position of [param view].
+## For things that are not boids but should be pulled like them, e.g. enemies.
+func field_force_on(view: Boid) -> Vector2:
+	var total := Vector2.ZERO
+	for zone in _zones:
+		if not zone.enabled or not zone is GravityField:
+			continue
+		if view.position.distance_squared_to(zone.global_position) > pow(zone.get_reach(), 2.0):
+			continue
+		total += zone.get_force_on(view)
+	return total
 
 ## Position of a boid returned by query_circle().
 func position_of(index: int) -> Vector2:

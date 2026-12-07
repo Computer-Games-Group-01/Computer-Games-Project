@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://ce2xf7cx60hjs"]
 
-[ext_resource type="Script" uid="uid://dwiotx11k7pv6" path="res://entities/enemies/type_01/enemy_type_01.gd" id="1_cdjmh"]
+[ext_resource type="Script" uid="uid://carmgee5k3bq6" path="res://entities/enemies/enemy.gd" id="1_nm1j3"]
 [ext_resource type="Texture2D" uid="uid://bc2hfh5ts1i8e" path="res://assets/enemies/anglerfish.png" id="2_nm1j3"]
-[ext_resource type="Script" uid="uid://dknqp0aq7j7dm" path="res://entities/enemies/type_01/lure_light.gd" id="3_rm0t8"]
+[ext_resource type="Script" uid="uid://dknqp0aq7j7dm" path="res://entities/enemies/anglerfish_enemy/lure_light.gd" id="3_rm0t8"]
 
 [sub_resource type="Gradient" id="Gradient_018c4"]
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
@@ -15,19 +15,23 @@ fill_to = Vector2(1, 0.5)
 
 [node name="EnemyType01" type="Node2D" unique_id=1437521892]
 z_index = 4
-script = ExtResource("1_cdjmh")
-kill_radius = 16.0
-scare_radius = 250.0
+script = ExtResource("1_nm1j3")
+movement_mode = 3
+chase_speed = 223.0
+kill_radius = 43.0
+kill_offset = Vector2(40, 20)
+affected_by_gravity_fields = true
 
 [node name="Visual" type="Node2D" parent="." unique_id=221705334]
 
 [node name="Sprite" type="Sprite2D" parent="Visual" unique_id=1886342862]
+scale = Vector2(5, 5)
 texture = ExtResource("2_nm1j3")
 flip_h = true
 
 [node name="LureLight" type="PointLight2D" parent="Visual" unique_id=1468541341]
-position = Vector2(12, -8.000011)
-scale = Vector2(0.421875, 0.3671875)
+position = Vector2(61, -42.999996)
+scale = Vector2(3, 2.609)
 color = Color(1, 1, 0.101960786, 1)
 texture = SubResource("GradientTexture2D_ewmgv")
 texture_scale = 2.0

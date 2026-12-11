@@ -2,7 +2,7 @@
 
 ## 1. Mission
 
-This repository holds a 2D underwater swarm game built with Godot 4.7.2 (GDScript) by a team of six students in the course "Computer Games & Visual Effects 1+2" (University of Tübingen, winter term 26/27, Steam Ready Track, theme "Fractured Gravity"). GitHub organization `Computer-Games-Group-01`, public repo `Computer-Games-Project`. The player does not steer the fish. The player places Gravity Fields that pull (or push) a boid swarm and tries to bring as many boids as possible to the goal past hazards and enemies. The work is graded teamwork with fixed dates: 12.01. complete demo as blockout, 09.02. final presentation (GitHub README, pitch, 30 s trailer, playable demo), 09.03. playtest by other groups, 30.03. Steam release. Good work here means small, reviewable changes that keep `main` running, settings that can be edited in the Godot inspector, 60 fps with at least 300 boids, and decisions that teammates new to game engines can follow.
+This repository holds a 2D underwater swarm game built with Godot 4.7.2 (GDScript) by a team of six students in the course "Computer Games & Visual Effects 1+2" (University of Tübingen, winter term 26/27, Steam Ready Track, theme "Fractured Gravity"). GitHub organization `Computer-Games-Group-01`, public repo `Computer-Games-Project`. The player does not steer the fish. The player places Gravity Fields that pull (or push) a boid swarm and tries to bring as many boids as possible to the goal past hazards and enemies. The work is graded teamwork with fixed dates, tracked as GitHub milestones: 12.01. complete demo as blockout, 09.02. final presentation (GitHub README, pitch, 30 s trailer, working playable prototype; custom art and music are a bonus, not required), 09.03. playtest by other groups, 30.03. final game and Steam release. Good work here means small, reviewable changes that keep `main` running, settings that can be edited in the Godot inspector, 60 fps with at least 300 boids, and decisions that teammates new to game engines can follow.
 
 Source of truth: the code and project files. Documentation (`docs/`, `README.md`, comments, issue texts, boards) goes stale easily; never rely on it without checking it against the code. This file is kept closer to the code, but it can be wrong too: when it and the code disagree, the code wins and you report the mismatch.
 
@@ -203,6 +203,8 @@ The stable core of the game:
 - Underwater fish swarm, 2D side view, no natural downward gravity: only the player's fields act.
 - Gravity Fields: placed by click, act locally within a radius, expire after some time, attract or repel boids.
 - Goal: bring as many boids as possible to the goal. Tone: demanding, not relaxed.
+- Theme and story (team decision 2026-12-11): human pollution of the sea; the goal is to rescue as many fish as possible from it. Pollution-themed hazards (oil, trash) and characters (the crab that clears trash for boids) build on this.
+- Items are collected in the level by the swarm (team decision 2026-12-11).
 
 Rules:
 
@@ -372,7 +374,12 @@ Build/export:
 
 Issue or devlog text:
 
-- Use the German templates: Feature (Ziel, Umsetzung, Fertig wenn), Bug, Testfeedback, Verbesserung, Notiz. Link related issues and design sections. Draft only; humans post.
+- Templates in `.github/ISSUE_TEMPLATE/` (German): Feature, Improvement, Bug, Note. Each sets the matching issue type; titles have no prefix such as `[Feature]`.
+- One issue = one branch: put what belongs together into one issue instead of many sub-issues.
+- Text: a short German title and a few short, plain bullet points, no long prose. Open questions at the end.
+- Labels (English) name the area: `code`, `art`, `audio`, `design`, `level`, `story`, `ui`, `docs`; plus `research`, `needs decision`.
+- Gameplay issues end with `- [ ] Im Spiel testen: Funktioniert es? Macht es Spaß? Wie schwierig ist es?`; art and audio issues ask whether it looks right and fits the game feel.
+- Every issue gets a milestone (12.01., 09.02., 30.03.) and one assignee who owns it (section 12). Draft only; humans post.
 
 Code review of another branch:
 
@@ -388,6 +395,12 @@ This section guides the humans; agents only prepare text unless explicitly allow
 - Stage with `git add -A` so `.uid` and `.import` files come along.
 - PR template (`.github/pull_request_template.md`): Summary, `Closes #`, How to test, checklist (tested with 4.7.2, no new Output errors, `.uid`/`.import` committed, no unintended `project.godot` or foreign scene changes, tuning via `@export`), screenshot or clip. One task per PR.
 - A good diff touches only the task's files, without reformatting or unrelated scene noise, and includes the `AGENTS.md` update when it changes what that file describes.
+- Team agreements (from the meeting on 2026-12-11):
+  - One person owns an issue and builds it completely: idea, code, placeholder art, testing. No split into design and dev teams; hand-offs between them did not work.
+  - Do what you promised, or say early that you have no time.
+  - Test in the game right after implementing (works, fun, difficulty) instead of waiting for a playtest session.
+  - Communicate concrete requirements and make responsibilities clear; pass information on.
+  - Say early when something goes wrong.
 - `scene-lock` (GitHub Project label): one person per `.tscn` at a time.
 - `.tscn`/`.tres` conflicts are never merged by hand: take one side (`git checkout --ours|--theirs <file>`) and redo the other side's changes in Godot.
 - Pull before opening Godot; close Godot before pulling or switching branches.
@@ -464,7 +477,7 @@ Update rule:
 - Do not rely on this file completely: it is only as current as its last update. The code wins.
 - Keep it under about 450 lines: stable rules only; dated items only in section 16; delete what is done.
 - Larger changes to the rules go through a branch and PR, or are agreed on Discord and made by the Scrum Master.
-- Last verified on 2026-12-04 against `main` including #96 (code state `f009cc8`); levels, terrain, zones, `uses_boids`, node references and debug keys re-checked on 2026-12-07 (`92a1303`); enemies, nets, BoidWorld queries, comments, items and the in-flight list re-checked on 2026-12-07 against `main` including #114, #104, #107, #111 (`a0acff0`) plus #115; BoidEffects, nets, enemies, levels (level_01 on TileMap, old PNG level as level_01_png) and the project map re-checked on 2026-12-07 against `main` including #120, #121, #123, #127 (`14f9454`).
+- Last verified on 2026-12-04 against `main` including #96 (code state `f009cc8`); levels, terrain, zones, `uses_boids`, node references and debug keys re-checked on 2026-12-07 (`92a1303`); enemies, nets, BoidWorld queries, comments, items and the in-flight list re-checked on 2026-12-07 against `main` including #114, #104, #107, #111 (`a0acff0`) plus #115; BoidEffects, nets, enemies, levels (level_01 on TileMap, old PNG level as level_01_png) and the project map re-checked on 2026-12-07 against `main` including #120, #121, #123, #127 (`14f9454`); milestones, theme, team agreements and issue conventions (new templates from #129) updated on 2026-12-11 against `main` (`e102a55`), code not re-checked.
 
 Pointer files (they only send each tool here; content lives in this file):
 

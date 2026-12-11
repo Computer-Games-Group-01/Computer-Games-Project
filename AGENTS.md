@@ -71,7 +71,7 @@ Computer-Games-Project/
 ├── docs/                team documentation (German and English), background only
 ├── rl/                  RL training (Python); only .gitkeep so far
 └── game/                Godot project root (project.godot), not the repo root
-    ├── assets/          art only, in LFS: boids/, enemies/, level/, obstacles/
+    ├── assets/          art only, in LFS: boids/, enemies/, fields/, level/, obstacles/
     ├── autoload/        events.gd (Events), game_state.gd (GameState)
     ├── components/      reusable child nodes: lifetime/ (Lifetime), decay_visual/ (DecayVisual)
     ├── debug/           debug mode, autoload Debug (debug.tscn), removed in release builds
@@ -82,7 +82,7 @@ Computer-Games-Project/
     │   ├── obstacles/         obstacle.gd base; circle_, rect_, net_, pixel_map_obstacle/
     │   └── zones/             boid_zone.gd base; rescue_zone/ (goal), spawn_zone/ (start)
     ├── levels/          level_base.tscn, level_root.gd, level_info.gd, level_list.tres, tile_terrain.gd,
-    │                    tiles/ (terrain_tileset.tres), level_01/, level_test/ (TileMap test level)
+    │                    tiles/ (terrain_tileset.tres), level_01/, level_01_png/ (old level 1 with the PNG map), level_test/ (TileMap test level)
     ├── main/            main.tscn (main scene), world.tscn, round_rules, round_result
     ├── systems/
     │   ├── boids/       BoidWorld simulation; data only in types/, effects/, settings/
@@ -161,7 +161,7 @@ func _physics_process(_delta: float) -> void:
 Data resources (prefer new `.tres` over new code):
 
 - BoidType (`boid_type.gd`, e.g. `types/fish.tres`): look, speed, flocking weights, field scale, tags, courage, dead look. Weights, field scale, courage and sink speed are read at the first spawn of a type, speed at each spawn.
-- BoidEffect (`boid_effect.gd`, e.g. `effects/net_trap.tres`): temporary change (speed, flocking, fields, drag, steer, freeze, hidden_from, lure, tint, alpha). Read when an effect starts or ends.
+- BoidEffect (`boid_effect.gd`, e.g. `effects/net_trap.tres`): temporary change (speed, acceleration, flocking, fields, drag, steer, freeze, hidden_from, lure, tint, alpha). `accel_scale` multiplies flocking, field and border accelerations (not `steer_strength`) so a faster boid still turns tightly (`speed_scale²` keeps the same paths); like `speed_scale` it counts only for the effects with the highest `priority`. Read when an effect starts or ends.
 - FlockSettings (`flock_settings.gd`, `settings/default_flock_settings.tres`): values per world.
 - Rule: `.tres` edits during play apply only after `reload_settings()` (the debug tuning panel calls it). Never modify a loaded resource at runtime; it is shared by every user.
 
@@ -169,7 +169,7 @@ Zones (`game/entities/zones/boid_zone.gd`, `@tool`): base for everything that ac
 
 - GravityField (`entities/fields/gravity_field/`): attraction and optional orbit; subclasses override `_compute_force()` and `_draw()`. Optional children Lifetime (expiry) and DecayVisual (fade). BlackHole is an inherited scene; `tear_field.tscn` is used by SwarmCommands.
 - Obstacle (`entities/obstacles/obstacle.gd`): implement `surface_distance()`, `surface_normal()`, `bounding_radius()`; keep node scale at (1, 1), size through exports. `constrain()` and `push_out()` are built from these, so every obstacle (rocks, PNG maps, the TileMap WallCollision) blocks boids and enemies; nets are no Obstacle and let enemies pass.
-- NetObstacle (`entities/obstacles/net_obstacle/`): with `box_texture` a one-way trap box; caught boids get `trap_effect` (`net_trap.tres`) and `constrain()` keeps them inside until hazards no longer notice them.
+- NetObstacle (`entities/obstacles/net_obstacle/`): with `box_texture` a one-way trap box; caught boids get `trap_effect` (`net_trap.tres`, Hidden From Enemies and Boids: enemies ignore caught boids, the swarm does not flock with them) and `constrain()` keeps them inside until hazards no longer notice them.
 - Enemy (`entities/enemies/enemy.gd`, `@tool`): template for every enemy, set up through exports: movement mode (STATIC, PATH, POINTS, WANDER), vision, kill zone, `effect_triggers` (EnemyEffectTrigger resources: aura or on-enter effect, optional kill), scare field, optional pull by gravity fields. States IDLE, PATROL, CHASE, RETURN, STUNNED, DEAD. Behaviour that differs overrides the hooks at the bottom (`_find_target()`, `_on_...()`). Needs a child Node2D "Visual" (configuration warning). Swordfish is an inherited scene of `enemy_base.tscn`; anglerfish uses `enemy.gd` directly. Walls: after every move the enemy is pushed out of solid zones by `collision_radius` (blue circle; `kill_radius` only decides which boids die), and IDLE/RETURN targets and wander goals inside walls are moved to their edge, so it cannot hang there.
 - RescueZone (goal, optional child GravityField "GoalPull"). SpawnZone (Marker2D, not a BoidZone) spawns its swarm in `setup()`.
 - PixelMapObstacle: image pixels with alpha ≥ `alpha_threshold` are wall, turned into a signed distance field. The image is centred on the node with `pixel_scale` world px per pixel; grid point (x, y) is the centre of pixel (x, y).
@@ -188,7 +188,7 @@ Levels and rounds: LevelRoot (`levels/level_root.gd`) is the root of every level
 
 - `level_base.tscn` provides these containers (z_index in brackets, BoidWorld is 3). Their position adds to every child: leave them at (0, 0).
 - Terrain (2, TileTerrain `levels/tile_terrain.gd`): Background (Sprite2D, `z_index = -2`, so 0 overall), Walls (TileMapLayer, `levels/tiles/terrain_tileset.tres`: 32 px tiles, terrain set 0 "Wall", physics layer 0 on collision layer 1), WallCollision (PixelMapObstacle).
-- At level start TileTerrain bakes every Walls cell as a solid square into an image covering `world_rect` (`pixels_per_tile`, 8 in level_base = 4 world px per pixel) and hands it to WallCollision; boids collide with that. A level without wall tiles (level_01, PNG map) frees WallCollision. The tile physics layer only serves BoidWorld's FloorRay (where dead boids land).
+- At level start TileTerrain bakes every Walls cell as a solid square into an image covering `world_rect` (`pixels_per_tile`, 8 in level_base = 4 world px per pixel) and hands it to WallCollision; boids collide with that. A level without wall tiles (level_01_png, PNG map) frees WallCollision. The tile physics layer only serves BoidWorld's FloorRay (where dead boids land).
 - Spawns (5): SpawnZones. Goals (5): RescueZones. Obstacles (2). Enemies (4). Fields (5): fields that belong to the level; no code reads it, the player's fields go under World's PlayerFields. BackgroundAssets (1), ForegroundAssets (6): decoration.
 
 HUD (`game/ui/hud/`): listens to Events, emits its own signals (`slot_pressed`, `split_requested`), never calls game logic. Look comes from theme type variations in `hotbar_theme.tres`, layout from the scenes.
@@ -431,7 +431,7 @@ This section guides the humans; agents only prepare text unless explicitly allow
 - BoidRenderer uses fixed layer bounds (`LAYER_AABB`); removing them makes boids vanish when the camera leaves the spawn area.
 - F5/F6 run the project or scene in the editor, but are pause and single step inside the running game.
 - Debug "Save" writes `.tres` files: check `git diff` before committing tuning changes.
-- level_01 still uses its PNG map; the three `TODO(tilemap)` spots stay until it is rebuilt with tiles.
+- level_01_png (old level 1, not in `level_list.tres`, start it with F6) still uses its PNG map; the three `TODO(tilemap)` spots stay as long as it exists.
 - An effect with Duration 0 stays until removed: on a BoidEffectItem that is correct (ItemEffects removes it); anywhere else it needs code that removes it.
 
 ## 17. Open questions
@@ -444,7 +444,7 @@ For the team to decide; agents must not resolve these.
 - RL runtime: ONNX needs the .NET editor, Godot Native RL is untested. Which path?
 - `rl/` has no Python version or requirements file yet.
 - `game/levels/sandbox/` does not exist yet; create it with the first sandbox scene?
-- Non-`snake_case` file names: `entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn`, `assets/obstacles/net(brown).png`, `net(grey).png`. Rename through Godot?
+- Non-`snake_case` file names: `entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn`, `assets/obstacles/net(brown).png`, `net(grey).png`, `assets/fields/Gravity Field blau.png` (not referenced yet). Rename through Godot?
 - Tile collision: bake the TileSet's physics polygons (editable per tile) instead of full squares? All tiles are full squares so far.
 - Where are licenses of third-party assets recorded? No license file exists.
 - `config/name` in `project.godot` is "Boids" (also the `user://` folder name). Final game title?
@@ -453,7 +453,7 @@ For the team to decide; agents must not resolve these.
 - Speed boost frees boids from nets (`speed_boost.tres`: Hidden From → Hazards). To turn that off, untick Hazards there; no code change.
 - Perceiver Hazards is read only by nets. Should black holes or other hazards respect it, too?
 - `game/entities/enemy_base.tscn` duplicates `entities/enemies/enemy_base.tscn` and is not referenced; the anglerfish scene does not inherit `enemy_base.tscn`; the header of `enemy.gd` mentions a `boid_world_patch.md` that does not exist. Clean up?
-- Length of this file: about 450 lines and over 32 KiB; some agents (e.g. Codex) read only the first 32 KiB. Move the playbooks (section 11) into a linked file?
+- Length of this file: about 475 lines and about 44 KiB; some agents (e.g. Codex) read only the first 32 KiB. Move the playbooks (section 11) into a linked file?
 
 ## 18. Maintenance of this file
 
@@ -464,7 +464,7 @@ Update rule:
 - Do not rely on this file completely: it is only as current as its last update. The code wins.
 - Keep it under about 450 lines: stable rules only; dated items only in section 16; delete what is done.
 - Larger changes to the rules go through a branch and PR, or are agreed on Discord and made by the Scrum Master.
-- Last verified on 2026-12-04 against `main` including #96 (code state `f009cc8`); levels, terrain, zones, `uses_boids`, node references and debug keys re-checked on 2026-12-07 (`92a1303`); enemies, nets, BoidWorld queries, comments, items and the in-flight list re-checked on 2026-12-07 against `main` including #114, #104, #107, #111 (`a0acff0`) plus #115.
+- Last verified on 2026-12-04 against `main` including #96 (code state `f009cc8`); levels, terrain, zones, `uses_boids`, node references and debug keys re-checked on 2026-12-07 (`92a1303`); enemies, nets, BoidWorld queries, comments, items and the in-flight list re-checked on 2026-12-07 against `main` including #114, #104, #107, #111 (`a0acff0`) plus #115; BoidEffects, nets, enemies, levels (level_01 on TileMap, old PNG level as level_01_png) and the project map re-checked on 2026-12-07 against `main` including #120, #121, #123, #127 (`14f9454`).
 
 Pointer files (they only send each tool here; content lives in this file):
 

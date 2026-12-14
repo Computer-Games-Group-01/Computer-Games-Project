@@ -4,6 +4,7 @@
 [ext_resource type="Resource" uid="uid://c4gseslmy1xk0" path="res://levels/level_03/level_03.tres" id="2_84pgm"]
 [ext_resource type="Texture2D" uid="uid://jkvepvrl2nbb" path="res://assets/level/map/water.png" id="2_jkes6"]
 [ext_resource type="PackedScene" uid="uid://coik4o7pf02md" path="res://entities/zones/spawn_zone/spawn_zone.tscn" id="4_kraxk"]
+[ext_resource type="PackedScene" uid="uid://ddtdft4yeopcs" path="res://entities/zones/rescue_zone/rescue_zone.tscn" id="5_te2qc"]
 
 [node name="Level_03" unique_id=1397165770 instance=ExtResource("1_dkkn0")]
 info = ExtResource("2_84pgm")
@@ -24,3 +25,6 @@ position = Vector2(2195, 1370)
 
 [node name="SpawnZone3" parent="." index="11" unique_id=1065830950 instance=ExtResource("4_kraxk")]
 position = Vector2(4201, 2095)
+
+[node name="RescueZone" parent="." index="12" unique_id=850718578 instance=ExtResource("5_te2qc")]
+position = Vector2(4951, 1283)

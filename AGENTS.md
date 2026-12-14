@@ -127,7 +127,7 @@ Running Godot can write files; run `git status` afterwards and report unexpected
 
 Flow: `main/main.tscn` loads the current level from GameState and connects HUD and World. `World.load_level()` (`main/world.gd`) adds the level, sets `BoidWorld.world_rect` to the level's `get_swim_area()` and the camera bounds to its full `world_rect`, calls `setup(boid_world)` on the group `uses_boids`, resets the PlayerController with the level's FieldRules, starts RoundRules sets `World.current_info` and emits `Events.level_started`. `unload_level()` frees the level and placed fields and calls `BoidWorld.clear()`.
 
-Level flow: `GameState` knows order and position (`current()`, `has_next()`, `advance()`), `Main` decides when to switch, `World` only loads and unloads. Every trigger for the next level calls `Main.request_next_level()` (key `level_next` = N), which checks `LevelInfo.min_rescued_to_advance` (0 = always) and `has_next()`. Do not use `change_scene_to_*` for levels: it would drop World and HUD.
+Level flow: `GameState` knows order and position (`current()`, `has_next()`, `advance()`), `Main` decides when to switch, `World` only loads and unloads. Every trigger for the next level calls `Main.request_next_level()` (key `level_next` = N), which checks `LevelInfo.min_rescued_to_advance` (0 = always) and `has_next()`. The fish rescued in a level (`RoundRules.rescued_count()`, keeps counting after the round ended, HUD gets it through `Events.rescued_total_changed`) go to `GameState.carried_boids`; `World.load_level()` gives exactly that number to `LevelRoot.first_spawn()` (topmost SpawnZone in the tree), other spawns keep their `boid_count`. Do not use `change_scene_to_*` for levels: it would drop World and HUD.
 
 Autoloads:
 

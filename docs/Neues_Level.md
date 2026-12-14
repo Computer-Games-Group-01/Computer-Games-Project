@@ -75,7 +75,12 @@ Einstellungen im Inspector:
 - SpawnZone: `Boid Count` (Anzahl) und `Radius` (Startbereich)
 - RescueZone: `Radius` (Zielbereich) und die Werte unter `Pull` (Anziehung)
 
-Mehrere Spawns sind möglich. Die Kamera startet beim ersten im Baum.
+Mehrere Spawns sind möglich. Der **erste** ist die oberste SpawnZone im Scene-Dock:
+
+- Die Kamera startet dort.
+- Wer mit **N** aus dem vorherigen Level kommt, bekommt dort genau so viele Fische, wie er
+  gerettet hat. Der `Boid Count` dieser Zone gilt dann nicht (er gilt bei F6 und im ersten
+  Level). Die anderen Spawns bleiben unverändert.
 
 ## 7. Wände malen
 
@@ -136,6 +141,6 @@ Die Container unter `Level03` nicht umbenennen und nicht verschieben (Position b
 - Gelbes Warndreieck am obersten Knoten: Maus darüber halten, dort steht, was fehlt
   (`Info`, `Scene Path`, Spawn oder Ziel). Bleibt es, obwohl alles stimmt:
   **Scene → Reload Saved Scene**.
-- Keine Boids: Liegt eine SpawnZone unter `Spawns`?
+- Keine Boids: Gibt es eine SpawnZone? Wurden 0 Fische mitgenommen?
 - Fische kommen im Ziel nicht an: Liegt die RescueZone unter `Goals`?
 - **N** führt nicht zum neuen Level: Steht die `.tres` in `level_list.tres`?

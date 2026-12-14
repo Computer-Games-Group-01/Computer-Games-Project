@@ -68,12 +68,19 @@ func get_swim_area() -> Rect2:
 	return Rect2(world_rect.position.x, top, world_rect.size.x, world_rect.end.y - top)
 
 
+## The topmost SpawnZone in the Scene dock: the camera starts there and fish carried over from
+## the previous level appear there. null = the level has none.
+func first_spawn() -> SpawnZone:
+	for node in find_children("*", "", true, false):
+		if node is SpawnZone:
+			return node
+	return null
+
+
 ## Position of the first spawn point, for the camera at level start.
 func get_start_position() -> Vector2:
-	var spawns := get_node_or_null(^"Spawns")
-	if spawns != null and spawns.get_child_count() > 0:
-		return (spawns.get_child(0) as Node2D).global_position
-	return world_rect.get_center()
+	var spawn := first_spawn()
+	return spawn.global_position if spawn != null else world_rect.get_center()
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings := PackedStringArray()
@@ -81,23 +88,17 @@ func _get_configuration_warnings() -> PackedStringArray:
 		warnings.append("Info is empty: give the level its own LevelInfo .tres.")
 	elif not scene_file_path.is_empty() and ResourceUID.ensure_path(info.scene_path) != scene_file_path:
 		warnings.append("Info points to another scene: set Scene Path in the .tres to this level.")
-	if not _has_child_of("Spawns", func(n: Node) -> bool: return n is SpawnZone):
-		warnings.append("No SpawnZone under Spawns: the level starts without boids.")
-	if not _has_child_of("Goals", func(n: Node) -> bool: return n is RescueZone):
-		warnings.append("No RescueZone under Goals: no boid can be rescued.")
+	if first_spawn() == null:
+		warnings.append("No SpawnZone: the level starts without boids.")
+	if not find_children("*", "", true, false).any(func(n: Node) -> bool: return n is RescueZone):
+		warnings.append("No RescueZone: no boid can be rescued.")
 	if has_water_surface and (water_surface_y <= world_rect.position.y or water_surface_y >= world_rect.end.y):
 		warnings.append("Water Surface Y must lie inside World Rect, otherwise it has no effect or leaves no water.")
 	return warnings
 
-## Whether the container [param container] has a child for which [param test] is true.
-func _has_child_of(container: String, test: Callable) -> bool:
-	var node := get_node_or_null(NodePath(container))
-	return node != null and node.get_children().any(test)
-
-
 ## Editor only: refresh the warnings when spawns or goals are added or removed.
 func _watch_required_containers() -> void:
-	for container: String in ["Spawns", "Goals"]:
+	for container: String in [".", "Spawns", "Goals"]:
 		var node := get_node_or_null(NodePath(container))
 		if node != null and not node.child_order_changed.is_connected(update_configuration_warnings):
 			node.child_order_changed.connect(update_configuration_warnings)

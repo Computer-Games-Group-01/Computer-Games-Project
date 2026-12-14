@@ -68,9 +68,6 @@ horizontal_alignment = 1
 [node name="EnemyType02" parent="." index="9" unique_id=1437521892 instance=ExtResource("5_mvlpf")]
 position = Vector2(2466, 1072)
 
-[node name="EnemyType02" parent="EnemyType02" index="1" unique_id=1736004151 instance=ExtResource("5_mvlpf")]
-position = Vector2(-1830, 577)
-
 [node name="SpawnZone2" parent="." index="10" unique_id=1756997800 instance=ExtResource("3_spawn")]
 position = Vector2(1215, 389)
 boid_count = 100

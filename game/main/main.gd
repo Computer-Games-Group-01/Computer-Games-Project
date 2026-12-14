@@ -31,10 +31,10 @@ func request_next_level() -> void:
 	elif not GameState.has_next():
 		Events.message_posted.emit("This is the last level")
 	else:
-		_load_level(GameState.advance())
+		_load_level(GameState.advance(world.round_rules.rescued_count()))
 
 
 func _load_level(info: LevelInfo) -> void:
 	world.unload_level()
 	var scene := load(info.scene_path) as PackedScene
-	world.load_level(scene.instantiate() as LevelRoot)
+	world.load_level(scene.instantiate() as LevelRoot, GameState.carried_boids)

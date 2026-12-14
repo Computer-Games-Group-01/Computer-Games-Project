@@ -89,11 +89,29 @@ werden. Eine vorhandene RescueZone dann löschen, sonst zählen beide.
 
 - Der Ursprung ist die Mitte der Öffnung, das Rohr läuft nach rechts.
   Andere Richtung: `Scale x` auf `-1` (links) oder `Rotation` auf `90` (unten).
-- `State`: `Open` saugt ein und zählt, `Blocked` hat ein Gitter und zählt nicht.
+- `State`: `Blocked` (Standard) hat ein Gitter und zählt nicht, `Open` saugt ein und zählt.
+  Im Spiel öffnet vorerst die Taste **O** alle Rohre (Kind-Knoten `OpenOnKey`).
 - `Length`: so einstellen, dass das Rohr bis zum Levelrand reicht.
 - `Radius`: Reichweite des Strudels vor der Öffnung (Halbkreis im Editor).
 - `Suction Speed`, `Suction Ramp`, `Swirl`: Stärke, Verlauf und Drall des Sogs.
 - Die Öffnung mindestens 400 px vom Levelrand und frei von Wänden platzieren.
+
+### Rohr als Ausgang (statt SpawnZone)
+
+`entities/zones/pipe_spawn/pipe_spawn.tscn` auf `Spawns` ziehen. Es ist eine SpawnZone, die
+ihre Fische nacheinander ausspuckt.
+
+- Damit die mitgenommenen Fische hier herauskommen, muss es der **erste** Spawn sein: im
+  Scene-Dock ganz nach oben ziehen (oder die bisherige erste SpawnZone löschen).
+- Der Ursprung ist die Mitte der Öffnung, das Rohr läuft nach **links**, die Fische kommen
+  nach rechts heraus. Andere Richtung: `Scale x` auf `-1` (nach links) oder `Rotation` auf
+  `90` (nach unten).
+- `Length`: so einstellen, dass das Rohr bis zum Levelrand reicht.
+- `Boid Count`: gilt nur ohne mitgenommene Fische (F6, erstes Level).
+- `Start Delay`, `Boids Per Second`: Wartezeit und Tempo.
+- `Eject Speed`, `Jet Reach`, `Spread`: Stärke, Weite und Breite des Wasserstrahls (Fächer im
+  Editor).
+- Vor der Öffnung etwa 400 px frei von Wänden lassen.
 
 ## 7. Wände malen
 
@@ -148,6 +166,7 @@ Die Container unter `Level03` nicht umbenennen und nicht verschieben (Position b
 - **F5**: startet das Spiel ab Level 1
 - **N**: nächstes Level
 - **R**: Level neu starten
+- **O**: blockierte Rohre öffnen
 
 ## Wenn etwas nicht klappt
 
@@ -155,5 +174,8 @@ Die Container unter `Level03` nicht umbenennen und nicht verschieben (Position b
   (`Info`, `Scene Path`, Spawn oder Ziel). Bleibt es, obwohl alles stimmt:
   **Scene → Reload Saved Scene**.
 - Keine Boids: Gibt es eine SpawnZone? Wurden 0 Fische mitgenommen?
-- Fische kommen im Ziel nicht an: Liegt die RescueZone unter `Goals`?
+- Fische kommen im Ziel nicht an: Liegt die RescueZone unter `Goals`? Ist das Rohr noch
+  blockiert (Taste **O**)?
+- Mitgenommene Fische kommen nicht aus dem Ausgangsrohr: Ist es der oberste Spawn im
+  Scene-Dock?
 - **N** führt nicht zum neuen Level: Steht die `.tres` in `level_list.tres`?

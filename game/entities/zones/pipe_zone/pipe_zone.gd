@@ -15,15 +15,9 @@ enum State {
 	BLOCKED,  ## grate in front of the mouth: no whirlpool, no pull, nothing gets in
 }
 
-# Geometry of the art in world px (art pixels * 5), measured from the centre of the mouth.
-const ART_SCALE := 5.0
-const COLLAR_END := 70.0   ## where the mouth piece ends and the repeated segments begin
-const BORE_HALF := 105.0   ## half height of the opening
-const BODY_HALF := 128.0   ## half height of the solid pipe
-
 @export_group("Pipe")
-## Open or blocked. May be changed while the game runs, e.g. by a switch.
-@export var state: State = State.OPEN:
+## Open or blocked at level start. May be changed while the game runs, see [method open].
+@export var state: State = State.BLOCKED:
 	set(v):
 		state = v
 		_apply_state()
@@ -76,8 +70,13 @@ func _process(_delta: float) -> void:
 		boids.rescue(caught)
 
 
+## Removes the grate. Everything that opens a pipe (key, switch, item …) calls this.
+func open() -> void:
+	state = State.OPEN
+
+
 func get_reach() -> float:
-	var pipe_reach := Vector2(COLLAR_END + length, BODY_HALF).length()
+	var pipe_reach := PipeShape.reach(length)
 	return maxf(radius, pipe_reach) if state == State.OPEN else pipe_reach
 
 
@@ -86,14 +85,14 @@ func get_reach() -> float:
 func constrain(boid: Boid) -> void:
 	var local := _to_local_space * boid.position
 	# Early out for most boids: beside the pipe and not in front of an open mouth.
-	if absf(local.y) >= BODY_HALF and (local.x >= 0.0 or state != State.OPEN
+	if absf(local.y) >= PipeShape.BODY_HALF and (local.x >= 0.0 or state != State.OPEN
 			or local.length_squared() >= radius * radius):
 		return
-	var in_mouth := local.x >= 0.0 and local.x <= COLLAR_END and absf(local.y) < BORE_HALF
+	var in_mouth := local.x >= 0.0 and local.x <= PipeShape.COLLAR_END and absf(local.y) < PipeShape.BORE_HALF
 	if _is_sucking() and (in_mouth or (local.x < 0.0 and local.length_squared() < radius * radius)):
 		_suck(boid, local, in_mouth)
 	elif state == State.BLOCKED or not in_mouth:
-		var out := _out_of_pipe(local, 0.0)
+		var out := PipeShape.keep_out(local, length, 0.0)
 		if out != local:
 			var normal := global_transform.basis_xform(out - local).normalized()
 			boid.position = to_global(out)
@@ -104,7 +103,7 @@ func constrain(boid: Boid) -> void:
 ## Keeps enemies out of the pipe and its mouth.
 func push_out(point: Vector2, body_radius: float) -> Vector2:
 	var local := _to_local_space * point
-	var out := _out_of_pipe(local, body_radius)
+	var out := PipeShape.keep_out(local, length, body_radius)
 	return point if out == local else to_global(out)
 
 
@@ -119,7 +118,7 @@ func _suck(boid: Boid, local: Vector2, in_mouth: bool) -> void:
 	var closeness := 1.0 if in_mouth else 1.0 - local.length() / radius
 	var speed := suction_speed * pow(closeness, suction_ramp)
 	# Far to the side: first to the centre of the opening, otherwise straight inside.
-	var lined_up := in_mouth or absf(local.y) < BORE_HALF * 0.8
+	var lined_up := in_mouth or absf(local.y) < PipeShape.BORE_HALF * 0.8
 	var target := Vector2(capture_depth, 0.0) if lined_up else Vector2.ZERO
 	var direction := local.direction_to(target)
 	direction = (direction + direction.orthogonal() * swirl * (1.0 - closeness)).normalized()
@@ -129,22 +128,6 @@ func _suck(boid: Boid, local: Vector2, in_mouth: bool) -> void:
 	var heading := global_transform.basis_xform(direction).normalized()
 	boid.velocity = boid.velocity.lerp(heading * maxf(boid.velocity.length(), speed),
 			clampf(closeness * 10.0 * delta, 0.0, 1.0))
-
-
-## [param local] moved to the nearest side of the solid pipe, for a body of [param body_radius].
-## Unchanged if it is not inside.
-func _out_of_pipe(local: Vector2, body_radius: float) -> Vector2:
-	var left := -body_radius
-	var right := COLLAR_END + length + body_radius
-	var half := BODY_HALF + body_radius
-	if local.x <= left or local.x >= right or absf(local.y) >= half:
-		return local
-	var to_left := local.x - left
-	var to_right := right - local.x
-	var to_side := half - absf(local.y)
-	if to_side <= to_left and to_side <= to_right:
-		return Vector2(local.x, half if local.y >= 0.0 else -half)
-	return Vector2(left if to_left <= to_right else right, local.y)
 
 
 func _apply_state() -> void:
@@ -160,7 +143,7 @@ func _apply_state() -> void:
 
 func _apply_length() -> void:
 	if is_node_ready():
-		_body.region_rect = Rect2(0.0, 0.0, length / ART_SCALE, _body.texture.get_height())
+		_body.region_rect = Rect2(0.0, 0.0, length / PipeShape.ART_SCALE, _body.texture.get_height())
 
 
 ## Only in the editor: reach of the whirlpool and of the gentle pull.

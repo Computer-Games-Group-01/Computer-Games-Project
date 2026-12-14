@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://coik4o7pf02md" path="res://entities/zones/spawn_zone/spawn_zone.tscn" id="1_spawn"]
+[ext_resource type="Script" path="res://entities/zones/pipe_spawn/pipe_spawn.gd" id="2_script"]
+[ext_resource type="Script" path="res://entities/zones/pipe_spawn/pipe_outlet.gd" id="3_outlet"]
+[ext_resource type="Texture2D" path="res://assets/level/pipe/pipe_mouth_back.png" id="4_back"]
+[ext_resource type="Texture2D" path="res://assets/level/pipe/pipe_body.png" id="5_body"]
+[ext_resource type="Texture2D" path="res://assets/level/pipe/pipe_jet.png" id="6_jet"]
+[ext_resource type="Texture2D" path="res://assets/level/pipe/pipe_mouth_front.png" id="7_front"]
+
+[sub_resource type="AtlasTexture" id="jet_0"]
+atlas = ExtResource("6_jet")
+region = Rect2(0, 0, 56, 60)
+
+[sub_resource type="AtlasTexture" id="jet_1"]
+atlas = ExtResource("6_jet")
+region = Rect2(56, 0, 56, 60)
+
+[sub_resource type="AtlasTexture" id="jet_2"]
+atlas = ExtResource("6_jet")
+region = Rect2(112, 0, 56, 60)
+
+[sub_resource type="AtlasTexture" id="jet_3"]
+atlas = ExtResource("6_jet")
+region = Rect2(168, 0, 56, 60)
+
+[sub_resource type="AtlasTexture" id="jet_4"]
+atlas = ExtResource("6_jet")
+region = Rect2(224, 0, 56, 60)
+
+[sub_resource type="AtlasTexture" id="jet_5"]
+atlas = ExtResource("6_jet")
+region = Rect2(280, 0, 56, 60)
+
+[sub_resource type="AtlasTexture" id="jet_6"]
+atlas = ExtResource("6_jet")
+region = Rect2(336, 0, 56, 60)
+
+[sub_resource type="AtlasTexture" id="jet_7"]
+atlas = ExtResource("6_jet")
+region = Rect2(392, 0, 56, 60)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_jet"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("jet_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("jet_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("jet_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("jet_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("jet_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("jet_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("jet_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("jet_7")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 14.0
+}]
+
+[node name="PipeSpawn" instance=ExtResource("1_spawn")]
+script = ExtResource("2_script")
+radius = 30.0
+
+[node name="Outlet" type="Node2D" parent="."]
+script = ExtResource("3_outlet")
+
+[node name="Back" type="Sprite2D" parent="."]
+z_index = 2
+z_as_relative = false
+scale = Vector2(-5, 5)
+texture = ExtResource("4_back")
+centered = false
+offset = Vector2(-10, -28)
+
+[node name="Jet" type="AnimatedSprite2D" parent="."]
+z_index = 2
+z_as_relative = false
+scale = Vector2(5, 5)
+sprite_frames = SubResource("SpriteFrames_jet")
+autoplay = "default"
+centered = false
+offset = Vector2(-6, -30)
+
+[node name="Body" type="Sprite2D" parent="."]
+texture_repeat = 2
+z_index = 4
+z_as_relative = false
+position = Vector2(-70, -120)
+scale = Vector2(-5, 5)
+texture = ExtResource("5_body")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 120, 48)
+
+[node name="Mouth" type="Sprite2D" parent="."]
+z_index = 4
+z_as_relative = false
+scale = Vector2(-5, 5)
+texture = ExtResource("7_front")
+centered = false
+offset = Vector2(-10, -28)

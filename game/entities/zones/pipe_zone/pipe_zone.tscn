@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/level/pipe/pipe_mouth_front.png" id="5_front"]
 [ext_resource type="Texture2D" path="res://assets/level/pipe/pipe_grate.png" id="6_grate"]
 [ext_resource type="Texture2D" path="res://assets/level/pipe/pipe_vortex.png" id="7_vortex"]
+[ext_resource type="Script" path="res://components/open_on_key/open_on_key.gd" id="8_key"]
 
 [sub_resource type="AtlasTexture" id="vortex_0"]
 atlas = ExtResource("7_vortex")
@@ -120,3 +121,6 @@ scale = Vector2(5, 5)
 texture = ExtResource("6_grate")
 centered = false
 offset = Vector2(-10, -28)
+
+[node name="OpenOnKey" type="Node" parent="."]
+script = ExtResource("8_key")

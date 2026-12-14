@@ -67,7 +67,7 @@ grow_vertical = 0
 theme_override_colors/font_color = Color(1, 1, 1, 0.6)
 text = "Leftclick: Set gravitational field (drag = size)  ·  Rightclick: remove   ·  Q/E: Field smaller/bigger  · Ability: key in slot , Click, F or Shift+Mousewheel  ·  Item: Key in slot or Klick 
 
-WASD: Camera   ·  Space: Split swarm  ·  M: Merge  ·  Tab: Switch Swarm  ·  N: Next level  ·  R: Restart  ·  F3: Debug  ·  F4: Test-Items"
+WASD: Camera   ·  Space: Split swarm  ·  M: Merge  ·  Tab: Switch Swarm  ·  N: Next level  ·  O: Open pipe  ·  R: Restart  ·  F3: Debug  ·  F4: Test-Items"
 vertical_alignment = 2
 autowrap_mode = 3
 

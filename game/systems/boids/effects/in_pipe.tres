@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoidEffect" format=3]
+
+[ext_resource type="Script" uid="uid://ss8y2vnde6m" path="res://systems/boids/boid_effect.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+id = &"in_pipe"
+duration = 0.0
+reapply = 2
+flocking = 0.0
+fields = 0.0
+can_move = false
+hidden_from = 7
+alpha = 0.0

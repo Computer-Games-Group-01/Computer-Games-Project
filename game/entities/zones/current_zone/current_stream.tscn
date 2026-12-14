@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://eh1d1lmg46y3"]
+
+[ext_resource type="Script" path="res://entities/zones/current_zone/current_stream.gd" id="1_stream"]
+[ext_resource type="Script" path="res://entities/zones/current_zone/current_flow.gd" id="2_flow"]
+
+[node name="CurrentStream" type="Path2D"]
+script = ExtResource("1_stream")
+
+[node name="Flow" type="Node2D" parent="."]
+script = ExtResource("2_flow")

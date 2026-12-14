@@ -17,6 +17,21 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(InputActions.ROUND_RESTART):
 		_load_level(GameState.current())
+	elif event.is_action_pressed(InputActions.LEVEL_NEXT):
+		request_next_level()
+
+
+## Goes on to the next level if there is one and the current level allows it
+## ([member LevelInfo.min_rescued_to_advance]). Every trigger (key now, later e.g. a HUD button
+## or the goal pipe) goes through here.
+func request_next_level() -> void:
+	var missing := world.current_info.min_rescued_to_advance - world.round_rules.rescued_count()
+	if missing > 0:
+		Events.message_posted.emit("Rescue %d more fish to reach the next level" % missing)
+	elif not GameState.has_next():
+		Events.message_posted.emit("This is the last level")
+	else:
+		_load_level(GameState.advance())
 
 
 func _load_level(info: LevelInfo) -> void:

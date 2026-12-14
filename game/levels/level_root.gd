@@ -7,7 +7,10 @@ extends Node2D
 const MAIN_SCENE := "res://main/main.tscn"
 
 ## Level data: name, scene, minimum goal.
-@export var info: LevelInfo
+@export var info: LevelInfo:
+	set(v):
+		info = v
+		update_configuration_warnings()
 ## Whole level area in world coordinates, sky included: camera limits and area of the
 ## collision bake. Boids and enemies stay inside it; with [member has_water_surface] on,
 ## [member water_surface_y] limits them from above instead of the top of this rect.
@@ -45,6 +48,7 @@ var _surface_guide: Node2D = null
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		_create_surface_guide()
+		_watch_required_containers()
 		return
 	# Started directly with F6: restart through Main so that World and HUD exist.
 	if get_tree().current_scene == self:
@@ -73,9 +77,31 @@ func get_start_position() -> Vector2:
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings := PackedStringArray()
+	if info == null:
+		warnings.append("Info is empty: give the level its own LevelInfo .tres.")
+	elif not scene_file_path.is_empty() and ResourceUID.ensure_path(info.scene_path) != scene_file_path:
+		warnings.append("Info points to another scene: set Scene Path in the .tres to this level.")
+	if not _has_child_of("Spawns", func(n: Node) -> bool: return n is SpawnZone):
+		warnings.append("No SpawnZone under Spawns: the level starts without boids.")
+	if not _has_child_of("Goals", func(n: Node) -> bool: return n is RescueZone):
+		warnings.append("No RescueZone under Goals: no boid can be rescued.")
 	if has_water_surface and (water_surface_y <= world_rect.position.y or water_surface_y >= world_rect.end.y):
 		warnings.append("Water Surface Y must lie inside World Rect, otherwise it has no effect or leaves no water.")
 	return warnings
+
+## Whether the container [param container] has a child for which [param test] is true.
+func _has_child_of(container: String, test: Callable) -> bool:
+	var node := get_node_or_null(NodePath(container))
+	return node != null and node.get_children().any(test)
+
+
+## Editor only: refresh the warnings when spawns or goals are added or removed.
+func _watch_required_containers() -> void:
+	for container: String in ["Spawns", "Goals"]:
+		var node := get_node_or_null(NodePath(container))
+		if node != null and not node.child_order_changed.is_connected(update_configuration_warnings):
+			node.child_order_changed.connect(update_configuration_warnings)
+
 
 func _create_surface_guide() -> void:
 	_surface_guide = Node2D.new()

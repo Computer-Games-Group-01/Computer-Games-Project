@@ -2,6 +2,9 @@ class_name World
 extends Node2D
 ## BoidWorld, PlayerController, SwarmCommands, CameraRig and RoundRules.
 
+## Data of the loaded level. null = no level is loaded.
+var current_info: LevelInfo = null
+
 @onready var level_slot: Node2D = %LevelSlot
 @onready var player_fields: Node2D = %PlayerFields
 @onready var boid_world: BoidWorld = %BoidWorld
@@ -14,6 +17,7 @@ extends Node2D
 ## Adds a level, hands the simulation to all building blocks and starts the round.
 func load_level(level: LevelRoot) -> void:
 	level_slot.add_child(level)
+	current_info = level.info
 	boid_world.world_rect = level.get_swim_area()
 	camera.set_bounds(level.get_bounds())
 	get_tree().call_group(BoidWorld.USERS_GROUP, &"setup", boid_world)
@@ -32,3 +36,4 @@ func unload_level() -> void:
 		player_fields.remove_child(field)
 		field.queue_free()
 	boid_world.clear()
+	current_info = null

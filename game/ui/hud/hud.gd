@@ -61,7 +61,7 @@ func _update_info() -> void:
 
 
 func _on_level_won(result: RoundResult) -> void:
-	flash("Level complete! %d / %d Saved fish (R = Restart)" % [result.rescued, result.total])
+	flash("Level complete! %d / %d Saved fish (N = Next Level, R = Restart)" % [result.rescued, result.total])
 
 
 func _on_level_lost(result: RoundResult) -> void:

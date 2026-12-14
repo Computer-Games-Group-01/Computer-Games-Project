@@ -32,6 +32,11 @@ func start(info: LevelInfo) -> void:
 	Events.round_progressed.emit(_result)
 
 
+## Boids rescued in this round so far. Stops counting when the round has ended.
+func rescued_count() -> int:
+	return _result.rescued
+
+
 ## Ends the round early: success if the minimum goal has been reached.
 func finish_round() -> void:
 	if not _result.finished:

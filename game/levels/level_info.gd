@@ -8,6 +8,9 @@ extends Resource
 @export_file("*.tscn") var scene_path: String = ""
 ## Minimum share of boids that must be rescued.
 @export_range(0.1, 1.0, 0.05) var required_rescue_ratio: float = 0.5
+## Rescued boids needed before the "next level" key works. 0 = it always works.
+## Independent of [member required_rescue_ratio], which only decides between win and loss.
+@export_range(0, 500, 1, "or_greater") var min_rescued_to_advance: int = 0
 ## Rules for fields placed in this level. Empty = [member PlayerController.default_rules].
 @export var field_rules: FieldRules
 ## Items in the item bar at the start of the level, with their amount, in this order.

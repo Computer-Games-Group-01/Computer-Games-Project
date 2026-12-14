@@ -18,7 +18,8 @@ func start_new_game() -> LevelInfo:
 ## Remembers a level that was started directly (F6).
 func start_at(info: LevelInfo) -> void:
 	start_info = info
-	current_index = maxi(LEVEL_LIST.levels.find(info), 0)
+	# -1 for a level that is not in the list, so advance() continues with the first one.
+	current_index = LEVEL_LIST.levels.find(info)
 
 
 ## The current level, null = none left.
@@ -28,6 +29,11 @@ func current() -> LevelInfo:
 	if current_index < LEVEL_LIST.levels.size():
 		return LEVEL_LIST.levels[current_index]
 	return null
+
+
+## Whether [method advance] would reach another level.
+func has_next() -> bool:
+	return current_index + 1 < LEVEL_LIST.levels.size()
 
 
 ## Moves on to the next level. null = there is none.

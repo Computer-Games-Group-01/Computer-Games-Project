@@ -82,6 +82,19 @@ Mehrere Spawns sind möglich. Der **erste** ist die oberste SpawnZone im Scene-D
   gerettet hat. Der `Boid Count` dieser Zone gilt dann nicht (er gilt bei F6 und im ersten
   Level). Die anderen Spawns bleiben unverändert.
 
+### Rohr als Ziel
+
+Statt der RescueZone kann `entities/zones/pipe_zone/pipe_zone.tscn` auf `Goals` gezogen
+werden. Eine vorhandene RescueZone dann löschen, sonst zählen beide.
+
+- Der Ursprung ist die Mitte der Öffnung, das Rohr läuft nach rechts.
+  Andere Richtung: `Scale x` auf `-1` (links) oder `Rotation` auf `90` (unten).
+- `State`: `Open` saugt ein und zählt, `Blocked` hat ein Gitter und zählt nicht.
+- `Length`: so einstellen, dass das Rohr bis zum Levelrand reicht.
+- `Radius`: Reichweite des Strudels vor der Öffnung (Halbkreis im Editor).
+- `Suction Speed`, `Suction Ramp`, `Swirl`: Stärke, Verlauf und Drall des Sogs.
+- Die Öffnung mindestens 400 px vom Levelrand und frei von Wänden platzieren.
+
 ## 7. Wände malen
 
 1. `Terrain/Walls` anklicken.

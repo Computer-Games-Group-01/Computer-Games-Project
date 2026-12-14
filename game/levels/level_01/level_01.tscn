@@ -9,7 +9,7 @@
 [ext_resource type="Texture2D" uid="uid://x2nhsquqywbl" path="res://assets/level/fore_and_background_assets/stone_with_algae_animation.png" id="9_b3jm5"]
 [ext_resource type="Texture2D" uid="uid://7josopoaac3e" path="res://assets/obstacles/net_collisionbox.png" id="9_upmp1"]
 [ext_resource type="PackedScene" uid="uid://u0e6qxn3h1is" path="res://entities/enemies/swordfish_enemy/swordfish_enemy.tscn" id="11_qu0in"]
-[ext_resource type="PackedScene" uid="uid://ddtdft4yeopcs" path="res://entities/zones/rescue_zone/rescue_zone.tscn" id="12_ng00s"]
+[ext_resource type="PackedScene" uid="uid://dgwcm07sthphc" path="res://entities/zones/pipe_zone/pipe_zone.tscn" id="12_qu0in"]
 [ext_resource type="Texture2D" uid="uid://br2g45s8pxkuo" path="res://assets/level/fore_and_background_assets/bird_animation.png" id="13_ng00s"]
 [ext_resource type="PackedScene" uid="uid://ce2xf7cx60hjs" path="res://entities/enemies/anglerfish_enemy/anglerfish_enemy.tscn" id="14_cfw67"]
 
@@ -109,10 +109,6 @@ boid_count = 100
 position = Vector2(6046, 946)
 boid_count = 100
 
-[node name="RescueZone" parent="Goals" parent_id_path=PackedInt32Array(1485793609) index="0" unique_id=850718578 instance=ExtResource("12_ng00s")]
-position = Vector2(6201, 1967)
-pull_radius_factor = 1.5
-
 [node name="Obstacles" parent="." index="5" unique_id=562670060]
 position = Vector2(-15, -47)
 
@@ -124,19 +120,13 @@ z_index = 0
 
 [node name="EnemyType01" parent="Enemies" index="0" unique_id=1437521892 instance=ExtResource("14_cfw67")]
 position = Vector2(486, 2955)
-collide_with_walls = null
-wall_radius = null
 
 [node name="EnemyType02" parent="Enemies" index="1" unique_id=2067685664 instance=ExtResource("14_cfw67")]
 position = Vector2(3641, 3334)
-collide_with_walls = null
-wall_radius = null
 
 [node name="Enemy" parent="Enemies" index="2" unique_id=2003222661 node_paths=PackedStringArray("path") instance=ExtResource("11_qu0in")]
 position = Vector2(4656, 1646)
 path = NodePath("../SwordfishPath")
-collide_with_walls = null
-wall_radius = null
 
 [node name="SwordfishPath" type="Path2D" parent="Enemies" index="3" unique_id=1886398609]
 position = Vector2(5555, -261)
@@ -241,3 +231,15 @@ sprite_frames = SubResource("SpriteFrames_ysnic")
 autoplay = "default"
 frame_progress = 0.6931923
 speed_scale = 0.2
+
+[node name="PipeZone" parent="." index="10" unique_id=691607273 instance=ExtResource("12_qu0in")]
+position = Vector2(6065.0005, 2146)
+rotation = -0.38960525
+state = 0
+length = 690.0
+suction_speed = 900.0
+suction_ramp = 2.0
+swirl = 0.4
+capture_depth = 60.0
+capture_radius = 35.0
+radius = 324.0

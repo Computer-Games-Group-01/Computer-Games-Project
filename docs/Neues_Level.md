@@ -1,0 +1,141 @@
+# Neues Level anlegen
+
+Ein Level liefert nur Inhalt und Daten. Simulation, Kamera, Regeln und HUD kommen von
+selbst dazu.
+
+Die Beispiele nutzen `level_03`. Für andere Level die Nummer anpassen.
+
+Ein Level besteht aus zwei Dateien:
+
+- `level_03.tscn`: die Szene, also das, was man sieht
+- `level_03.tres`: der Steckbrief (Name, Regeln, Verweis auf die Szene)
+
+## 1. Ordner und Szene anlegen
+
+1. Im **FileSystem**-Dock (unten links) Rechtsklick auf `levels` →
+   **Create New → Folder…** → `level_03`.
+2. Rechtsklick auf `levels/level_base.tscn` → **New Inherited Scene**.
+3. Im **Scene**-Dock (oben links) den obersten Knoten `LevelBase` in `Level03`
+   umbenennen.
+4. **Strg+S** → im Ordner `level_03` als `level_03.tscn` speichern.
+
+Nicht ein fertiges Level duplizieren, sonst wandern Gegner und Deko mit.
+
+## 2. Steckbrief anlegen
+
+1. Rechtsklick auf den Ordner `level_03` → **Create New → Resource…**
+2. Im Suchfeld `LevelInfo` eingeben, auswählen, als `level_03.tres` speichern.
+
+## 3. Steckbrief ausfüllen
+
+`level_03.tres` anklicken. Rechts im **Inspector** stehen die Felder.
+
+Pflicht:
+
+- `Display Name`: z. B. `Level 3`
+- `Scene Path`: über das Ordner-Symbol `level_03.tscn` auswählen
+
+Optional:
+
+- `Required Rescue Ratio`: Anteil der Boids, der für einen Sieg gerettet werden muss
+  (`0.5` = die Hälfte)
+- `Field Rules`: Grenzen für die Felder des Spielers. Leer = Standardregeln.
+- `Start Items`: Items, die man zu Beginn hat. Auf `Dictionary` klicken, eine Datei aus
+  `systems/player/item_types/` in **New Key** ziehen, bei **New Value** die Anzahl
+  eintragen, dann **Add Key/Value Pair**.
+- `Min Rescued To Advance`: so viele gerettete Boids braucht die Taste **N**.
+  `0` = geht immer.
+
+## 4. Szene und Steckbrief verbinden
+
+1. `level_03.tscn` öffnen und den obersten Knoten `Level03` anklicken.
+2. `level_03.tres` aus dem FileSystem-Dock in das Feld `Info` im Inspector ziehen.
+3. **Strg+S**.
+
+## 5. Größe und Wasserlinie
+
+Alles am obersten Knoten `Level03`, im Inspector:
+
+- `World Rect`: Größe des Levels (Kameragrenzen und Bereich der Boids). `x` und `y` auf
+  `0` lassen, `w` ist die Breite, `h` die Höhe. Voreingestellt: 6400 × 3600.
+- `Has Water Surface`: anhaken, wenn oben Himmel sein soll.
+- `Water Surface Y`: Höhe der Wasserlinie (blaue Linie im Editor). Nur mit
+  `Has Water Surface`.
+
+## 6. Start und Ziel setzen (Pflicht)
+
+1. `entities/zones/spawn_zone/spawn_zone.tscn` aus dem FileSystem-Dock **auf den Knoten
+   `Spawns`** im Scene-Dock ziehen.
+2. `entities/zones/rescue_zone/rescue_zone.tscn` **auf den Knoten `Goals`** ziehen.
+3. Beide im 2D-Fenster an ihren Platz schieben (**W** = Verschieben). Anfangs liegen sie
+   übereinander oben links.
+
+Einstellungen im Inspector:
+
+- SpawnZone: `Boid Count` (Anzahl) und `Radius` (Startbereich)
+- RescueZone: `Radius` (Zielbereich) und die Werte unter `Pull` (Anziehung)
+
+Mehrere Spawns sind möglich. Die Kamera startet beim ersten im Baum.
+
+## 7. Wände malen
+
+1. `Terrain/Walls` anklicken.
+2. Unten das **TileMap**-Panel öffnen, Tab **Terrains**.
+3. `Wall` wählen und im 2D-Fenster malen. Rechtsklick löscht.
+
+Jede bemalte Kachel ist eine Wand. `WallCollision` nicht anfassen, das wird beim Start
+berechnet.
+
+Optionales Hintergrundbild: `Terrain/Background` anklicken und ein Bild in `Texture`
+ziehen.
+
+## 8. Gegner, Netze, feste Felder (optional)
+
+Jeweils die `.tscn` aus `entities/` auf den passenden Knoten ziehen:
+
+- `Enemies`: Anglerfisch oder Schwertfisch
+- `Obstacles`: `net_obstacle.tscn`. Für eine Falle zusätzlich `Box Texture` setzen
+  (`assets/obstacles/net_collisionbox.png`).
+- `Fields`: `black_hole.tscn` oder `gravity_field.tscn`
+
+Schwertfisch auf einem Pfad:
+
+1. Rechtsklick auf `Enemies` → **Add Child Node** → `Path2D`.
+2. Den Pfad im 2D-Fenster mit dem Werkzeug **Add Point** zeichnen.
+3. Beim Gegner `Movement Mode` auf `Path` stellen und den Pfad bei `Path` zuweisen.
+
+## 9. Deko
+
+`level_base` bringt Beispiel-Deko in `BackgroundAssets` und `ForegroundAssets` mit.
+
+- Alles ausblenden: Augen-Symbol neben dem Container anklicken.
+- Oder die einzelnen Sprites verschieben bzw. ausblenden.
+
+Beide Container sind 5-fach vergrößert. Netze, Gegner und Zonen gehören nicht hinein.
+
+Die Container unter `Level03` nicht umbenennen und nicht verschieben (Position bleibt
+0, 0).
+
+## 10. In die Reihenfolge eintragen
+
+1. `levels/level_list.tres` anklicken.
+2. Im Inspector `Levels` aufklappen → **Add Element**.
+3. `level_03.tres` in das neue Feld ziehen. Die Reihenfolge in der Liste ist die
+   Spielreihenfolge.
+4. **Strg+S**.
+
+## 11. Testen
+
+- **F6**: startet das geöffnete Level direkt
+- **F5**: startet das Spiel ab Level 1
+- **N**: nächstes Level
+- **R**: Level neu starten
+
+## Wenn etwas nicht klappt
+
+- Gelbes Warndreieck am obersten Knoten: Maus darüber halten, dort steht, was fehlt
+  (`Info`, `Scene Path`, Spawn oder Ziel). Bleibt es, obwohl alles stimmt:
+  **Scene → Reload Saved Scene**.
+- Keine Boids: Liegt eine SpawnZone unter `Spawns`?
+- Fische kommen im Ziel nicht an: Liegt die RescueZone unter `Goals`?
+- **N** führt nicht zum neuen Level: Steht die `.tres` in `level_list.tres`?

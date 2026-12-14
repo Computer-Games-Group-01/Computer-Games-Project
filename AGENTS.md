@@ -82,7 +82,7 @@ Computer-Games-Project/
     │   ├── obstacles/         obstacle.gd base; circle_, rect_, net_, pixel_map_obstacle/
     │   └── zones/             boid_zone.gd base; rescue_zone/ (goal), spawn_zone/ (start)
     ├── levels/          level_base.tscn, level_root.gd, level_info.gd, level_list.tres, tile_terrain.gd,
-    │                    tiles/ (terrain_tileset.tres), level_01/, level_01_png/ (old level 1 with the PNG map), level_test/ (TileMap test level)
+    │                    tiles/ (terrain_tileset.tres), level_01/, level_02/ (test level for the transition), level_01_png/ (old level 1 with the PNG map), level_test/ (TileMap test level)
     ├── main/            main.tscn (main scene), world.tscn, round_rules, round_result
     ├── systems/
     │   ├── boids/       BoidWorld simulation; data only in types/, effects/, settings/
@@ -100,7 +100,7 @@ Where new things go:
 - Gravity field type: `game/entities/fields/<name>/` plus `game/systems/player/field_types/<name>.tres` (FieldType).
 - Obstacle: `game/entities/obstacles/<name>_obstacle/`. Zone: `game/entities/zones/<name>_zone/`.
 - Enemy: `game/entities/enemies/<name>_enemy/<name>_enemy.tscn`, inherited from `enemy_base.tscn`; art in `game/assets/enemies/`.
-- Level: `game/levels/level_<nn>/` with `level_<nn>.tscn` and `level_<nn>.tres`, listed in `levels/level_list.tres`.
+- Level: `game/levels/level_<nn>/` with `level_<nn>.tscn` and `level_<nn>.tres`, listed in `levels/level_list.tres` (steps: `docs/Neues_Level.md`).
 - UI element: `game/ui/hud/<name>/`. Reusable child behaviour: `game/components/<name>/`.
 - Experiments: `game/levels/sandbox/sandbox_<name>.tscn` (the folder does not exist yet).
 - New autoload: last resort, needs team agreement because it changes `project.godot`.
@@ -125,7 +125,9 @@ Running Godot can write files; run `git status` afterwards and report unexpected
 
 ## 7. Architecture and key concepts
 
-Flow: `main/main.tscn` loads the current level from GameState and connects HUD and World. `World.load_level()` (`main/world.gd`) adds the level, sets `BoidWorld.world_rect` to the level's `get_swim_area()` and the camera bounds to its full `world_rect`, calls `setup(boid_world)` on the group `uses_boids`, resets the PlayerController with the level's FieldRules, starts RoundRules and emits `Events.level_started`. `unload_level()` frees the level and placed fields and calls `BoidWorld.clear()`.
+Flow: `main/main.tscn` loads the current level from GameState and connects HUD and World. `World.load_level()` (`main/world.gd`) adds the level, sets `BoidWorld.world_rect` to the level's `get_swim_area()` and the camera bounds to its full `world_rect`, calls `setup(boid_world)` on the group `uses_boids`, resets the PlayerController with the level's FieldRules, starts RoundRules sets `World.current_info` and emits `Events.level_started`. `unload_level()` frees the level and placed fields and calls `BoidWorld.clear()`.
+
+Level flow: `GameState` knows order and position (`current()`, `has_next()`, `advance()`), `Main` decides when to switch, `World` only loads and unloads. Every trigger for the next level calls `Main.request_next_level()` (key `level_next` = N), which checks `LevelInfo.min_rescued_to_advance` (0 = always) and `has_next()`. Do not use `change_scene_to_*` for levels: it would drop World and HUD.
 
 Autoloads:
 

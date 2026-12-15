@@ -140,6 +140,29 @@ Schwertfisch auf einem Pfad:
 2. Den Pfad im 2D-Fenster mit dem Werkzeug **Add Point** zeichnen.
 3. Beim Gegner `Movement Mode` auf `Path` stellen und den Pfad bei `Path` zuweisen.
 
+### Strömung
+
+Zieht die Boids an einem Pfad entlang und lässt sie am Ende wieder los.
+
+1. `entities/zones/current_zone/current_stream.tscn` auf den Knoten `Fields` ziehen und an
+   den Anfang schieben. Sie bringt einen geschwungenen Beispielpfad mit.
+2. Den Knoten `CurrentStream` auswählen. Oben in der 2D-Leiste erscheinen die Pfad-Werkzeuge:
+   **Select Points** (Punkte verschieben), **Select Control Points** (Kurven biegen),
+   **Add Point** (Pfad verlängern), **Delete Point**.
+3. Das Wasser fließt vom ersten zum letzten Punkt (Pfeile im Editor).
+
+Einstellungen im Inspector:
+
+- `Width`: Breite. Kurven nicht enger zeichnen als die halbe Breite.
+- `Speed`: Tempo des Wassers, kommt zum eigenen Schwimmen dazu.
+- `Grip`: wie fest sie die Fische in der Mitte hält (0 = locker, 1 = fest).
+- `Fade`: Strecke, auf der sie am Anfang packt und am Ende loslässt.
+- `Active`: aus = keine Wirkung und unsichtbar (für spätere Schalter).
+
+Beachten: nicht durch Wände führen, den Pfad nicht selbst kreuzen und `Scale` auf 1 lassen.
+Gegner werden nicht mitgezogen. Nach **Strg+D** teilen sich Kopie und Original den Pfad: beim
+Feld `Curve` Rechtsklick → **Make Unique**.
+
 ## 9. Deko
 
 `level_base` bringt Beispiel-Deko in `BackgroundAssets` und `ForegroundAssets` mit.
@@ -176,6 +199,7 @@ Die Container unter `Level03` nicht umbenennen und nicht verschieben (Position b
 - Keine Boids: Gibt es eine SpawnZone? Wurden 0 Fische mitgenommen?
 - Fische kommen im Ziel nicht an: Liegt die RescueZone unter `Goals`? Ist das Rohr noch
   blockiert (Taste **O**)?
+- Beim Levelwechsel (**N**) läuft ein Übergang mit Rohr-Tunnel und Zahlen zum Level. Dafür muss im Level nichts eingestellt werden.
 - Mitgenommene Fische kommen nicht aus dem Ausgangsrohr: Ist es der oberste Spawn im
   Scene-Dock?
 - **N** führt nicht zum neuen Level: Steht die `.tres` in `level_list.tres`?

@@ -36,6 +36,11 @@ func start(info: LevelInfo) -> void:
 	Events.round_progressed.emit(_result)
 
 
+## The record of the current round, also after it has ended.
+func result() -> RoundResult:
+	return _result
+
+
 ## Boids rescued in this level so far. Unlike [member RoundResult.rescued] it keeps counting
 ## after the round has ended, until the next level is loaded.
 func rescued_count() -> int:

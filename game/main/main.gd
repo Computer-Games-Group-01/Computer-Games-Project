@@ -62,9 +62,13 @@ func _change_level() -> void:
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	while ResourceLoader.load_threaded_get_status(info.scene_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await get_tree().process_frame
+	PixelMapObstacle.build_in_background = true  # the wall maps calculate while the tunnel runs
 	_load_level(info)
+	PixelMapObstacle.build_in_background = false
 	world.snap_camera()
 	await _transition.hold()
+	while not get_tree().get_nodes_in_group(PixelMapObstacle.BUILDING_GROUP).is_empty():
+		await get_tree().process_frame
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	await _transition.reveal()
 	_changing = false

@@ -18,6 +18,7 @@ var _swarm_count: int = 0
 var _boid_count: int = 0
 var _active_text: String = "–"
 var _result := RoundResult.new()
+var _rescued: int = 0
 
 
 func _ready() -> void:
@@ -26,6 +27,7 @@ func _ready() -> void:
 	_message.modulate.a = 0.0
 	Events.swarm_stats_changed.connect(_on_swarm_stats_changed)
 	Events.round_progressed.connect(_on_round_progress)
+	Events.rescued_total_changed.connect(_on_rescued_total_changed)
 	Events.message_posted.connect(flash)
 	Events.level_won.connect(_on_level_won)
 	Events.level_lost.connect(_on_level_lost)
@@ -54,10 +56,15 @@ func _on_round_progress(result: RoundResult) -> void:
 	_update_info()
 
 
+func _on_rescued_total_changed(count: int) -> void:
+	_rescued = count
+	_update_info()
+
+
 func _update_info() -> void:
 	_info.text = "Swarms: %d  ·  Boids: %d  ·  FPS: %d\nActive Swarm: %s\nSaved: %d / %d  (Goal: %d)" % [
 			_swarm_count, _boid_count, Engine.get_frames_per_second(), _active_text,
-			_result.rescued, _result.total, _result.required]
+			_rescued, _result.total, _result.required]
 
 
 func _on_level_won(result: RoundResult) -> void:

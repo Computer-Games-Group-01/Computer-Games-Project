@@ -51,31 +51,22 @@ metadata/_custom_type_script = "uid://bw7avxaxfovuu"
 
 [sub_resource type="Resource" id="Resource_635a1"]
 script = ExtResource("4_sewd4")
-text = "But be careful: the black holes tend to pull some fish in with them, causing them to die."
-
-[sub_resource type="Resource" id="Resource_hcy7d"]
-script = ExtResource("4_sewd4")
-text = "Change between the different fields by pressing F."
+text = "But be careful: the black holes can cause them to die."
 
 [sub_resource type="Resource" id="Resource_qjq1j"]
 script = ExtResource("4_sewd4")
-text = "Now place a choosen field by klicking the left mouse button."
+text = "Now place a field by klicking the left mouse button."
 metadata/_custom_type_script = "uid://bw7avxaxfovuu"
 
 [sub_resource type="Resource" id="Resource_t46pa"]
 script = ExtResource("4_sewd4")
-text = "To scale the fields, just place, hold and drag themn to the wanted size."
-metadata/_custom_type_script = "uid://bw7avxaxfovuu"
-
-[sub_resource type="Resource" id="Resource_n2lu6"]
-script = ExtResource("4_sewd4")
-text = "As you can see, the boids are drawn  to the gravitaional fields."
+text = "To scale the fields, just place, hold and drag them to the wanted size."
 metadata/_custom_type_script = "uid://bw7avxaxfovuu"
 
 [sub_resource type="Resource" id="Resource_7bjm4"]
 resource_name = "4 The fields"
 script = ExtResource("5_oyltp")
-lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_syjij"), SubResource("Resource_mks8r"), SubResource("Resource_635a1"), SubResource("Resource_hcy7d"), SubResource("Resource_qjq1j"), SubResource("Resource_t46pa"), SubResource("Resource_n2lu6")])
+lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_syjij"), SubResource("Resource_mks8r"), SubResource("Resource_635a1"), SubResource("Resource_qjq1j"), SubResource("Resource_t46pa")])
 
 [sub_resource type="Resource" id="Resource_lq3b2"]
 resource_name = "5 Try both fields"
@@ -113,7 +104,7 @@ property = &"open_with_key"
 
 [sub_resource type="Resource" id="Resource_gvtfn"]
 script = ExtResource("4_sewd4")
-text = "Now press O to open the pipe and save the boids."
+text = "Now press O to open the pipe and save the boids and N to finish the level."
 
 [sub_resource type="Resource" id="Resource_468jc"]
 resource_name = "10 Open the pipe"

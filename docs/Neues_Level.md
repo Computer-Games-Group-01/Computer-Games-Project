@@ -188,8 +188,50 @@ Die Container unter `Level03` nicht umbenennen und nicht verschieben (Position b
 - **F6**: startet das geöffnete Level direkt
 - **F5**: startet das Spiel ab Level 1
 - **N**: nächstes Level
-- **R**: Level neu starten
+- **R**: Level neu starten (das Tutorial beginnt dann von vorn)
 - **O**: blockierte Rohre öffnen
+
+## Tutorial-Level: Texte und Ablauf
+
+`levels/level_tutorial/` ist ein Level mit geführtem Start. Es zeigt, wie man Texte und
+Schritte in ein Level einbaut. Jedes Level kann das auch, ohne etwas an anderen Levels zu
+ändern.
+
+**Bausteine**
+
+- `TutorialRunner` (`systems/tutorial/tutorial_runner.tscn`): Kindknoten des Levels. Er spielt
+  die Schritte nacheinander ab, sobald das Level läuft. Hat ein Level ihn nicht, passiert nichts.
+- `TutorialSequence` (`.tres`): die Liste der Schritte. Sie wird im Inspector des Runners bei
+  `Sequence` eingetragen.
+- Schritte (jeweils eine Ressource in der Liste):
+  - `DialogStep`: zeigt Textzeilen. Eine Zeile ist ein `DialogLine` mit `Text`, optional
+    `Voice` (Sprachaufnahme) und `Min Time`.
+  - `WaitSecondsStep`: wartet eine Zeit.
+  - `SetEnabledStep`: schaltet eine Eigenschaft eines Knotens im Level um (`Target` ist der
+    Pfad ab dem Level, z. B. `Obstacles/Bounds`, `Property` z. B. `enabled`).
+  - `WaitItemsUsedStep`: wartet, bis die genannten Felder benutzt wurden (`gravity`, `black_hole`).
+  - `WaitBoidsNearStep`: wartet, bis genug Boids nahe an einem Knoten sind (z. B. am Rohr).
+  - `WaitPipeOpenStep`: wartet, bis ein Rohr offen ist.
+  - `FocusCameraStep`: fährt die Kamera zu einem Knoten.
+- `BoundsZone` (`entities/zones/bounds_zone/`): ein Kasten, der den Schwarm festhält, solange
+  `Enabled` an ist (gestrichelte Linie). Nicht drehen und nicht skalieren, die Größe steht
+  bei `Size`.
+
+**Ein Tutorial in ein Level einbauen**
+
+1. `systems/tutorial/tutorial_runner.tscn` als Kind des Levels einfügen.
+2. Im Inspector bei `Sequence` **New TutorialSequence** wählen, speichern (z. B.
+   `tutorial_sequence.tres` im Levelordner).
+3. Bei `Steps` Elemente hinzufügen und den Typ wählen. Die Reihenfolge ist der Ablauf.
+4. Texte: in einem `DialogStep` bei `Lines` Elemente hinzufügen, je ein `DialogLine`.
+   Lieber kurze Zeilen als lange. Leertaste/Enter springt weiter.
+5. Zum Festhalten des Schwarms eine `BoundsZone` unter `Obstacles` legen und mit einem
+   `SetEnabledStep` (`Enabled = false`) später freigeben.
+6. Soll ein Rohr erst am Ende aufgehen: am `PipeZone` `Open With Key` ausschalten und mit einem
+   `SetEnabledStep` (`Property = open_with_key`, `Value = true`) wieder einschalten.
+
+Ein neuer Schritt ist ein neues Skript mit `extends TutorialStep` (`start`, `is_done`, `finish`).
+Dinge, die er sich merken muss, kommen in `runner.data`, nicht in eigene Variablen.
 
 ## Wenn etwas nicht klappt
 

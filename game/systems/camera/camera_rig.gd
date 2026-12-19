@@ -53,6 +53,13 @@ func focus_on(world_pos: Vector2, duration: float = 0.4) -> void:
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
+## Puts the camera at [param world_pos] at once (clamped to the level), without moving there.
+func jump_to(world_pos: Vector2) -> void:
+	if _focus_tween != null:
+		_focus_tween.kill()
+	global_position = _clamp_to_view(world_pos)
+
+
 func _zoom_at_mouse(factor: float) -> void:
 	var view := get_viewport_rect().size
 	# Smallest useful zoom: the level fills the screen, nothing outside it is ever visible.

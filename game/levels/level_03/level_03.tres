@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LevelInfo" format=3 uid="uid://c4gseslmy1xk0"]
+
+[ext_resource type="Script" uid="uid://er6bakq6ognp" path="res://levels/level_info.gd" id="1_w1tgn"]
+[ext_resource type="Script" uid="uid://dtsmcpuvhc2re" path="res://systems/player/item_type.gd" id="2_r0ghe"]
+
+[resource]
+script = ExtResource("1_w1tgn")
+display_name = "Level 3"
+scene_path = "uid://bkmvqvw2vns72"
+metadata/_custom_type_script = "uid://er6bakq6ognp"

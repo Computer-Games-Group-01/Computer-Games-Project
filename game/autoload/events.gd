@@ -6,6 +6,8 @@ extends Node
 
 signal level_started(info: LevelInfo)
 signal round_progressed(result: RoundResult)
+## Fish rescued in this level, also after the round has ended. This many go to the next level.
+signal rescued_total_changed(count: int)
 signal level_won(result: RoundResult)
 signal level_lost(result: RoundResult)
 signal swarm_stats_changed(swarm_count: int, boid_count: int, active_text: String)

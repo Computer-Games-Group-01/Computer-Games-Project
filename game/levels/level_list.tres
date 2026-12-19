@@ -3,8 +3,10 @@
 [ext_resource type="Script" uid="uid://er6bakq6ognp" path="res://levels/level_info.gd" id="1_fgamj"]
 [ext_resource type="Resource" uid="uid://6egvh4jk5yit" path="res://levels/level_01/level_01.tres" id="2_p7nca"]
 [ext_resource type="Script" uid="uid://4eov6cg252ml" path="res://levels/level_list.gd" id="2_qslmg"]
+[ext_resource type="Resource" uid="uid://c44ap1r4kqgh1" path="res://levels/level_02/level_02.tres" id="3_lvl02"]
+[ext_resource type="Resource" uid="uid://c4gseslmy1xk0" path="res://levels/level_03/level_03.tres" id="4_c8u5a"]
 
 [resource]
 script = ExtResource("2_qslmg")
-levels = Array[ExtResource("1_fgamj")]([ExtResource("2_p7nca")])
+levels = Array[ExtResource("1_fgamj")]([ExtResource("2_p7nca"), ExtResource("3_lvl02"), ExtResource("4_c8u5a")])
 metadata/_custom_type_script = "uid://4eov6cg252ml"

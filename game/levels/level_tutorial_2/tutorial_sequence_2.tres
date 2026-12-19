@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="TutorialSequence" format=3 uid="uid://cafpukgs1vnhd"]
+
+[ext_resource type="Script" uid="uid://d271utk4pau5a" path="res://systems/tutorial/tutorial_sequence.gd" id="1_thtpp"]
+[ext_resource type="Script" uid="uid://gjif0nvahm2d" path="res://systems/tutorial/tutorial_step.gd" id="2_1ey2a"]
+[ext_resource type="Script" uid="uid://bw7avxaxfovuu" path="res://ui/dialog/dialog_line.gd" id="3_q3yml"]
+[ext_resource type="Script" uid="uid://cck8udqmfxxl3" path="res://systems/tutorial/dialog_step.gd" id="4_grv8q"]
+[ext_resource type="Script" uid="uid://2vh2cxujo64a" path="res://systems/tutorial/wait_items_used_step.gd" id="5_grv8q"]
+
+[sub_resource type="Resource" id="Resource_grv8q"]
+script = ExtResource("3_q3yml")
+text = "Your swamr got split!"
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
+[sub_resource type="Resource" id="Resource_faopc"]
+script = ExtResource("3_q3yml")
+text = "You can switch between swarms with TAB. Merge near by swarms with M!"
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
+[sub_resource type="Resource" id="Resource_q3yml"]
+script = ExtResource("4_grv8q")
+lines = Array[ExtResource("3_q3yml")]([SubResource("Resource_grv8q"), SubResource("Resource_faopc")])
+metadata/_custom_type_script = "uid://cck8udqmfxxl3"
+
+[sub_resource type="Resource" id="Resource_r7b8s"]
+script = ExtResource("5_grv8q")
+item_ids = Array[StringName]([&"swarm_next", &"swarm_merge"])
+only_after_start = true
+metadata/_custom_type_script = "uid://2vh2cxujo64a"
+
+[sub_resource type="Resource" id="Resource_cs3mk"]
+script = ExtResource("3_q3yml")
+text = "Now bring the swarm to the the exit!"
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
+[sub_resource type="Resource" id="Resource_76i3w"]
+script = ExtResource("4_grv8q")
+lines = Array[ExtResource("3_q3yml")]([SubResource("Resource_cs3mk")])
+metadata/_custom_type_script = "uid://cck8udqmfxxl3"
+
+[resource]
+script = ExtResource("1_thtpp")
+steps = Array[ExtResource("2_1ey2a")]([SubResource("Resource_q3yml"), SubResource("Resource_r7b8s"), SubResource("Resource_76i3w")])
+metadata/_custom_type_script = "uid://d271utk4pau5a"

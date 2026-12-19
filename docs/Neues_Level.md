@@ -212,6 +212,8 @@ Schritte in ein Level einbaut. Jedes Level kann das auch, ohne etwas an anderen 
   - `WaitItemsUsedStep`: wartet, bis die genannten Felder benutzt wurden (`gravity`, `black_hole`).
   - `WaitBoidsNearStep`: wartet, bis genug Boids nahe an einem Knoten sind (z. B. am Rohr).
   - `WaitPipeOpenStep`: wartet, bis ein Rohr offen ist.
+  - `WaitActionStep`: wartet auf einen Tastendruck (`Action`, z. B. `swarm_next` für Tab).
+    Die Taste muss vorher freigeschaltet sein.
   - `FocusCameraStep`: fährt die Kamera zu einem Knoten.
   - `SetLockedStep`: sperrt Tasten oder gibt sie frei (siehe „Tasten sperren und freischalten").
   - Die Wartenden (`WaitItemsUsedStep`, `WaitBoidsNearStep`, `WaitPipeOpenStep`) haben `Hint`:

@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="LevelInfo" format=3]
+[gd_resource type="Resource" script_class="LevelInfo" format=3 uid="uid://bpskuaaw4u8ap"]
 
-[ext_resource type="Script" path="res://levels/level_info.gd" id="1_nf14b"]
-[ext_resource type="Script" path="res://systems/player/item_type.gd" id="2_qxgie"]
+[ext_resource type="Script" uid="uid://er6bakq6ognp" path="res://levels/level_info.gd" id="1_nf14b"]
+[ext_resource type="Script" uid="uid://dtsmcpuvhc2re" path="res://systems/player/item_type.gd" id="2_qxgie"]
 
 [resource]
 script = ExtResource("1_nf14b")
-display_name = "Tutorial"
+display_name = "Tutorial 1"
 scene_path = "res://levels/level_tutorial/level_tutorial.tscn"

@@ -23,6 +23,7 @@
 [ext_resource type="Texture2D" uid="uid://d08w6tg0nma8c" path="res://assets/level/fore_and_background_assets/key.png" id="14_gei2l"]
 [ext_resource type="PackedScene" uid="uid://cnrvx5ei7qcwg" path="res://entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn" id="14_ts4ud"]
 [ext_resource type="Texture2D" uid="uid://croqhorxtcafy" path="res://assets/level/fore_and_background_assets/hotairballoon.png" id="15_2jxda"]
+[ext_resource type="Texture2D" uid="uid://celk3tiaiux5p" path="res://assets/level/fore_and_background_assets/crab.png" id="18_vbf2v"]
 [ext_resource type="Texture2D" uid="uid://bi2g85oittngt" path="res://assets/obstacles/plasticbag.png" id="24_hp1y2"]
 [ext_resource type="Texture2D" uid="uid://ca20oec76356g" path="res://assets/obstacles/cartire.png" id="25_vbf2v"]
 [ext_resource type="Texture2D" uid="uid://bggmluf4pcouu" path="res://assets/obstacles/bottle.png" id="26_d62qi"]
@@ -216,6 +217,11 @@ speed_scale = 2.0
 position = Vector2(-79, 45.4)
 sprite_frames = SubResource("SpriteFrames_bdhaf")
 autoplay = "default"
+
+[node name="Crab" type="Sprite2D" parent="BackgroundAssets" unique_id=1481163847]
+position = Vector2(-20.799995, 59.2)
+scale = Vector2(0.78124994, 0.70624995)
+texture = ExtResource("18_vbf2v")
 
 [node name="ForegroundAssets" type="Node2D" parent="." unique_id=1303025821]
 z_index = 6

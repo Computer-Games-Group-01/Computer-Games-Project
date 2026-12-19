@@ -6,8 +6,10 @@ extends Node
 
 ## Input Map action that opens the parent.
 @export var action: StringName = InputActions.PIPE_OPEN
+## Off = the key does nothing, e.g. until a tutorial explains it.
+@export var enabled: bool = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(action):
+	if enabled and event.is_action_pressed(action):
 		get_parent().call(&"open")

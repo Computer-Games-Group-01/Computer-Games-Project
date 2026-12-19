@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://b1tp7v7ci40rh"]
+
+[ext_resource type="Script" uid="uid://hpidyxfdoi2y" path="res://systems/tutorial/tutorial_runner.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/dialog/dialog_box.tscn" id="2_dialog"]
+
+[node name="TutorialRunner" type="Node" unique_id=1302158300]
+script = ExtResource("1_script")
+
+[node name="DialogBox" parent="." unique_id=1620940061 instance=ExtResource("2_dialog")]

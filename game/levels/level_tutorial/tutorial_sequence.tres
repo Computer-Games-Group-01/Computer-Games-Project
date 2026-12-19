@@ -1,0 +1,122 @@
+[gd_resource type="Resource" script_class="TutorialSequence" format=3 uid="uid://cn324ldfrcrpt"]
+
+[ext_resource type="Script" uid="uid://d271utk4pau5a" path="res://systems/tutorial/tutorial_sequence.gd" id="1_pj7e5"]
+[ext_resource type="Script" uid="uid://gjif0nvahm2d" path="res://systems/tutorial/tutorial_step.gd" id="2_4hv5o"]
+[ext_resource type="Script" uid="uid://bsus517yrv4mo" path="res://systems/tutorial/wait_seconds_step.gd" id="3_a45yh"]
+[ext_resource type="Script" uid="uid://bw7avxaxfovuu" path="res://ui/dialog/dialog_line.gd" id="4_sewd4"]
+[ext_resource type="Script" uid="uid://cck8udqmfxxl3" path="res://systems/tutorial/dialog_step.gd" id="5_oyltp"]
+[ext_resource type="Script" uid="uid://uhfva47m1rpg" path="res://systems/tutorial/set_enabled_step.gd" id="6_7nrqs"]
+[ext_resource type="Script" uid="uid://2vh2cxujo64a" path="res://systems/tutorial/wait_items_used_step.gd" id="7_4hw41"]
+[ext_resource type="Script" uid="uid://dnvdnaujgvwl3" path="res://systems/tutorial/focus_camera_step.gd" id="8_yfv1q"]
+[ext_resource type="Script" uid="uid://b6hcixqbfb6aw" path="res://systems/tutorial/wait_boids_near_step.gd" id="9_mfqif"]
+[ext_resource type="Script" uid="uid://b8qfaeex75xji" path="res://systems/tutorial/wait_pipe_open_step.gd" id="10_x6hvm"]
+
+[sub_resource type="Resource" id="Resource_tc32l"]
+resource_name = "1 Look around"
+script = ExtResource("3_a45yh")
+seconds = 4.0
+
+[sub_resource type="Resource" id="Resource_70n6l"]
+script = ExtResource("4_sewd4")
+text = "This is your swarm."
+
+[sub_resource type="Resource" id="Resource_75mfi"]
+script = ExtResource("4_sewd4")
+text = "Your task is to protect it and help it grow to a big and beautiful swarm."
+
+[sub_resource type="Resource" id="Resource_iu5e5"]
+script = ExtResource("4_sewd4")
+text = "Look around by pressing W,A,S,D"
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
+[sub_resource type="Resource" id="Resource_egaiu"]
+resource_name = "2 Your swarm"
+script = ExtResource("5_oyltp")
+lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_70n6l"), SubResource("Resource_75mfi"), SubResource("Resource_iu5e5")])
+
+[sub_resource type="Resource" id="Resource_g3mjf"]
+resource_name = "3 Release the swarm"
+script = ExtResource("6_7nrqs")
+target = NodePath("Obstacles/Bounds")
+value = false
+
+[sub_resource type="Resource" id="Resource_syjij"]
+script = ExtResource("4_sewd4")
+text = "You have gravitational fields in your item bar that you can use to steer the swarm."
+
+[sub_resource type="Resource" id="Resource_mks8r"]
+script = ExtResource("4_sewd4")
+text = "Select one of the gavitational fields!"
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
+[sub_resource type="Resource" id="Resource_635a1"]
+script = ExtResource("4_sewd4")
+text = "But be careful: the black holes can cause them to die."
+
+[sub_resource type="Resource" id="Resource_qjq1j"]
+script = ExtResource("4_sewd4")
+text = "Now place a field by klicking the left mouse button."
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
+[sub_resource type="Resource" id="Resource_t46pa"]
+script = ExtResource("4_sewd4")
+text = "To scale the fields, just place, hold and drag them to the wanted size."
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
+[sub_resource type="Resource" id="Resource_7bjm4"]
+resource_name = "4 The fields"
+script = ExtResource("5_oyltp")
+lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_syjij"), SubResource("Resource_mks8r"), SubResource("Resource_635a1"), SubResource("Resource_qjq1j"), SubResource("Resource_t46pa")])
+
+[sub_resource type="Resource" id="Resource_lq3b2"]
+resource_name = "5 Try both fields"
+script = ExtResource("7_4hw41")
+item_ids = Array[StringName]([&"gravity", &"black_hole"])
+hint = "Place a gravitational field, switch with F and place a black hole."
+
+[sub_resource type="Resource" id="Resource_6txao"]
+resource_name = "6 Show the pipe"
+script = ExtResource("8_yfv1q")
+target = NodePath("Goals/PipeZone")
+duration = 2.1
+
+[sub_resource type="Resource" id="Resource_0uacf"]
+script = ExtResource("4_sewd4")
+text = "Now try to bring your swarm close to that locked-up pipe on your right."
+
+[sub_resource type="Resource" id="Resource_3mciq"]
+resource_name = "7 The pipe"
+script = ExtResource("5_oyltp")
+lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_0uacf")])
+
+[sub_resource type="Resource" id="Resource_ivu28"]
+resource_name = "8 Swarm at the pipe"
+script = ExtResource("9_mfqif")
+target = NodePath("Goals/PipeZone")
+radius = 650.0
+hint = "Bring your swarm close to the pipe on the right."
+
+[sub_resource type="Resource" id="Resource_mvr6h"]
+resource_name = "9 Allow the key O"
+script = ExtResource("6_7nrqs")
+target = NodePath("Goals/PipeZone")
+property = &"open_with_key"
+
+[sub_resource type="Resource" id="Resource_gvtfn"]
+script = ExtResource("4_sewd4")
+text = "Now press O to open the pipe and save the boids and N to finish the level."
+
+[sub_resource type="Resource" id="Resource_468jc"]
+resource_name = "10 Open the pipe"
+script = ExtResource("5_oyltp")
+lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_gvtfn")])
+
+[sub_resource type="Resource" id="Resource_hid1d"]
+resource_name = "11 Pipe is open"
+script = ExtResource("10_x6hvm")
+target = NodePath("Goals/PipeZone")
+hint = "Press O to open the pipe."
+
+[resource]
+script = ExtResource("1_pj7e5")
+steps = Array[ExtResource("2_4hv5o")]([SubResource("Resource_tc32l"), SubResource("Resource_egaiu"), SubResource("Resource_g3mjf"), SubResource("Resource_7bjm4"), SubResource("Resource_lq3b2"), SubResource("Resource_6txao"), SubResource("Resource_3mciq"), SubResource("Resource_ivu28"), SubResource("Resource_mvr6h"), SubResource("Resource_468jc"), SubResource("Resource_hid1d")])

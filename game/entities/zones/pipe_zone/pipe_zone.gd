@@ -21,6 +21,12 @@ enum State {
 	set(v):
 		state = v
 		_apply_state()
+## On = the key O opens the pipe (see [OpenOnKey]). Off = it stays closed until something else
+## calls [method open], or until this is switched on, e.g. by a tutorial.
+@export var open_with_key: bool = true:
+	set(v):
+		open_with_key = v
+		_apply_open_with_key()
 ## Length of the pipe behind the mouth piece. Make it reach the edge of the level, so that the
 ## pipe leads out of it.
 @export_range(0.0, 6000.0, 10.0, "or_greater", "suffix:px") var length: float = 800.0:
@@ -52,6 +58,7 @@ func _ready() -> void:
 	solid = true  # constrain() moves the boids and keeps them out of the pipe
 	_apply_length()
 	_apply_state()
+	_apply_open_with_key()
 
 
 func setup(boid_world: BoidWorld) -> void:
@@ -139,6 +146,12 @@ func _apply_state() -> void:
 		var pull := get_node_or_null(^"GoalPull") as GravityField
 		if pull != null:
 			pull.enabled = pull_enabled and state == State.OPEN
+
+
+func _apply_open_with_key() -> void:
+	var opener := get_node_or_null(^"OpenOnKey") as OpenOnKey
+	if opener != null:
+		opener.enabled = open_with_key
 
 
 func _apply_length() -> void:

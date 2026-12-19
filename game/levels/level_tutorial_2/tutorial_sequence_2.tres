@@ -4,7 +4,11 @@
 [ext_resource type="Script" uid="uid://gjif0nvahm2d" path="res://systems/tutorial/tutorial_step.gd" id="2_1ey2a"]
 [ext_resource type="Script" uid="uid://bw7avxaxfovuu" path="res://ui/dialog/dialog_line.gd" id="3_q3yml"]
 [ext_resource type="Script" uid="uid://cck8udqmfxxl3" path="res://systems/tutorial/dialog_step.gd" id="4_grv8q"]
-[ext_resource type="Script" uid="uid://2vh2cxujo64a" path="res://systems/tutorial/wait_items_used_step.gd" id="5_grv8q"]
+[ext_resource type="Script" uid="uid://iit5crmvrbmb" path="res://systems/tutorial/set_locked_step.gd" id="5_fcp2d"]
+[ext_resource type="Script" uid="uid://bxpv0v0m56btd" path="res://systems/tutorial/wait_action_step.gd" id="5_grv8q"]
+[ext_resource type="Script" uid="uid://2vh2cxujo64a" path="res://systems/tutorial/wait_items_used_step.gd" id="6_faopc"]
+[ext_resource type="Script" uid="uid://uhfva47m1rpg" path="res://systems/tutorial/set_enabled_step.gd" id="8_2axl4"]
+[ext_resource type="Script" uid="uid://b8qfaeex75xji" path="res://systems/tutorial/wait_pipe_open_step.gd" id="9_1jh5x"]
 
 [sub_resource type="Resource" id="Resource_grv8q"]
 script = ExtResource("3_q3yml")
@@ -21,15 +25,35 @@ script = ExtResource("4_grv8q")
 lines = Array[ExtResource("3_q3yml")]([SubResource("Resource_grv8q"), SubResource("Resource_faopc")])
 metadata/_custom_type_script = "uid://cck8udqmfxxl3"
 
-[sub_resource type="Resource" id="Resource_r7b8s"]
+[sub_resource type="Resource" id="Resource_1jh5x"]
+script = ExtResource("5_fcp2d")
+actions = 4
+metadata/_custom_type_script = "uid://iit5crmvrbmb"
+
+[sub_resource type="Resource" id="Resource_fcp2d"]
 script = ExtResource("5_grv8q")
-item_ids = Array[StringName]([&"swarm_next", &"swarm_merge"])
-only_after_start = true
+action = &"swarm_next"
+metadata/_custom_type_script = "uid://bxpv0v0m56btd"
+
+[sub_resource type="Resource" id="Resource_7wwkv"]
+script = ExtResource("5_fcp2d")
+actions = 2
+metadata/_custom_type_script = "uid://iit5crmvrbmb"
+
+[sub_resource type="Resource" id="Resource_0hriv"]
+script = ExtResource("6_faopc")
+item_ids = Array[StringName]([&"swarm_merge"])
 metadata/_custom_type_script = "uid://2vh2cxujo64a"
+
+[sub_resource type="Resource" id="Resource_2axl4"]
+script = ExtResource("8_2axl4")
+target = NodePath("Goals/PipeZone")
+property = &"open_with_key"
+metadata/_custom_type_script = "uid://uhfva47m1rpg"
 
 [sub_resource type="Resource" id="Resource_cs3mk"]
 script = ExtResource("3_q3yml")
-text = "Now bring the swarm to the the exit!"
+text = "Now bring the swarm to the the exit! (dont forget to press O)"
 metadata/_custom_type_script = "uid://bw7avxaxfovuu"
 
 [sub_resource type="Resource" id="Resource_76i3w"]
@@ -37,7 +61,12 @@ script = ExtResource("4_grv8q")
 lines = Array[ExtResource("3_q3yml")]([SubResource("Resource_cs3mk")])
 metadata/_custom_type_script = "uid://cck8udqmfxxl3"
 
+[sub_resource type="Resource" id="Resource_j4xrr"]
+script = ExtResource("9_1jh5x")
+target = NodePath("Goals/PipeZone")
+metadata/_custom_type_script = "uid://b8qfaeex75xji"
+
 [resource]
 script = ExtResource("1_thtpp")
-steps = Array[ExtResource("2_1ey2a")]([SubResource("Resource_q3yml"), SubResource("Resource_r7b8s"), SubResource("Resource_76i3w")])
+steps = Array[ExtResource("2_1ey2a")]([SubResource("Resource_q3yml"), SubResource("Resource_1jh5x"), SubResource("Resource_fcp2d"), SubResource("Resource_7wwkv"), SubResource("Resource_0hriv"), SubResource("Resource_2axl4"), SubResource("Resource_76i3w"), SubResource("Resource_j4xrr")])
 metadata/_custom_type_script = "uid://d271utk4pau5a"

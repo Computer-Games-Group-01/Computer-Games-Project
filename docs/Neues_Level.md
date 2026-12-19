@@ -213,6 +213,11 @@ Schritte in ein Level einbaut. Jedes Level kann das auch, ohne etwas an anderen 
   - `WaitBoidsNearStep`: wartet, bis genug Boids nahe an einem Knoten sind (z. B. am Rohr).
   - `WaitPipeOpenStep`: wartet, bis ein Rohr offen ist.
   - `FocusCameraStep`: fährt die Kamera zu einem Knoten.
+  - `SetLockedStep`: sperrt Tasten oder gibt sie frei (siehe „Tasten sperren und freischalten").
+  - Die Wartenden (`WaitItemsUsedStep`, `WaitBoidsNearStep`, `WaitPipeOpenStep`) haben `Hint`:
+    ein Text, der unten stehen bleibt, solange der Schritt wartet. So weiß der Spieler, was
+    jetzt zu tun ist. `WaitItemsUsedStep` zählt alles seit Levelbeginn; mit `Only After Start`
+    zählt nur, was nach dem Schritt passiert.
 - `BoundsZone` (`entities/zones/bounds_zone/`): ein Kasten, der den Schwarm festhält, solange
   `Enabled` an ist (gestrichelte Linie). Nicht drehen und nicht skalieren, die Größe steht
   bei `Size`.
@@ -229,6 +234,22 @@ Schritte in ein Level einbaut. Jedes Level kann das auch, ohne etwas an anderen 
    `SetEnabledStep` (`Enabled = false`) später freigeben.
 6. Soll ein Rohr erst am Ende aufgehen: am `PipeZone` `Open With Key` ausschalten und mit einem
    `SetEnabledStep` (`Property = open_with_key`, `Value = true`) wieder einschalten.
+
+**Tasten sperren und freischalten**
+
+Damit ein Level nicht mit allen Tasten auf einmal beginnt, gibt es `InputLock`: einen Knoten
+vom Typ `Node` mit dem Skript `components/input_lock/input_lock.gd` als Kind des Levels
+anlegen und `InputLock` nennen.
+
+1. Im Inspector bei `Locked` die Tasten ankreuzen, die in diesem Level **nicht** gehen sollen
+   (Teilen, Mergen, Tab, Rechtsklick, Q/E, Enter, ...).
+2. Ein Level ohne `InputLock` sperrt nichts. Die späteren Levels schalten also nach und nach
+   frei, indem sie weniger ankreuzen.
+3. Mitten im Level freischalten: ein `SetLockedStep` (`Actions` ankreuzen, `Locked` aus).
+   Ein Dialog dazu erklärt die Taste, dann folgt der Schritt.
+
+Beim Verlassen des Levels (Levelwechsel, R) sind alle Tasten sofort wieder frei. Der Hilfetext
+unten links im HUD nennt weiterhin alle Tasten.
 
 Ein neuer Schritt ist ein neues Skript mit `extends TutorialStep` (`start`, `is_done`, `finish`).
 Dinge, die er sich merken muss, kommen in `runner.data`, nicht in eigene Variablen.

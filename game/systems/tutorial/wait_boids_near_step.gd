@@ -1,5 +1,5 @@
 class_name WaitBoidsNearStep
-extends TutorialStep
+extends WaitStep
 ## Waits until enough boids are close to a node of the level, e.g. to the pipe.
 
 ## The node, as a path from the level root (e.g. "PipeZone").

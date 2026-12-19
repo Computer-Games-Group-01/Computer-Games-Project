@@ -1,5 +1,5 @@
 class_name WaitPipeOpenStep
-extends TutorialStep
+extends WaitStep
 ## Waits until a [PipeZone] is open, however it was opened.
 
 ## The pipe, as a path from the level root (e.g. "PipeZone").

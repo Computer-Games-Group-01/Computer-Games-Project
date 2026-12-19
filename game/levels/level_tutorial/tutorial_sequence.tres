@@ -14,7 +14,7 @@
 [sub_resource type="Resource" id="Resource_tc32l"]
 resource_name = "1 Look around"
 script = ExtResource("3_a45yh")
-seconds = 1.5
+seconds = 4.0
 
 [sub_resource type="Resource" id="Resource_70n6l"]
 script = ExtResource("4_sewd4")
@@ -22,12 +22,17 @@ text = "This is your swarm."
 
 [sub_resource type="Resource" id="Resource_75mfi"]
 script = ExtResource("4_sewd4")
-text = "Your task is to protect it and help it grow."
+text = "Your task is to protect it and help it grow to a big and beautiful swarm."
+
+[sub_resource type="Resource" id="Resource_iu5e5"]
+script = ExtResource("4_sewd4")
+text = "Look around by pressing W,A,S,D"
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
 
 [sub_resource type="Resource" id="Resource_egaiu"]
 resource_name = "2 Your swarm"
 script = ExtResource("5_oyltp")
-lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_70n6l"), SubResource("Resource_75mfi")])
+lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_70n6l"), SubResource("Resource_75mfi"), SubResource("Resource_iu5e5")])
 
 [sub_resource type="Resource" id="Resource_g3mjf"]
 resource_name = "3 Release the swarm"
@@ -39,6 +44,11 @@ value = false
 script = ExtResource("4_sewd4")
 text = "You have gravitational fields in your item bar that you can use to steer the swarm."
 
+[sub_resource type="Resource" id="Resource_mks8r"]
+script = ExtResource("4_sewd4")
+text = "Select one of the gavitational fields!"
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
 [sub_resource type="Resource" id="Resource_635a1"]
 script = ExtResource("4_sewd4")
 text = "But be careful: the black holes tend to pull some fish in with them, causing them to die."
@@ -47,20 +57,37 @@ text = "But be careful: the black holes tend to pull some fish in with them, cau
 script = ExtResource("4_sewd4")
 text = "Change between the different fields by pressing F."
 
+[sub_resource type="Resource" id="Resource_qjq1j"]
+script = ExtResource("4_sewd4")
+text = "Now place a choosen field by klicking the left mouse button."
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
+[sub_resource type="Resource" id="Resource_t46pa"]
+script = ExtResource("4_sewd4")
+text = "To scale the fields, just place, hold and drag themn to the wanted size."
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
+[sub_resource type="Resource" id="Resource_n2lu6"]
+script = ExtResource("4_sewd4")
+text = "As you can see, the boids are drawn  to the gravitaional fields."
+metadata/_custom_type_script = "uid://bw7avxaxfovuu"
+
 [sub_resource type="Resource" id="Resource_7bjm4"]
 resource_name = "4 The fields"
 script = ExtResource("5_oyltp")
-lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_syjij"), SubResource("Resource_635a1"), SubResource("Resource_hcy7d")])
+lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_syjij"), SubResource("Resource_mks8r"), SubResource("Resource_635a1"), SubResource("Resource_hcy7d"), SubResource("Resource_qjq1j"), SubResource("Resource_t46pa"), SubResource("Resource_n2lu6")])
 
 [sub_resource type="Resource" id="Resource_lq3b2"]
 resource_name = "5 Try both fields"
 script = ExtResource("7_4hw41")
 item_ids = Array[StringName]([&"gravity", &"black_hole"])
+hint = "Place a gravitational field, switch with F and place a black hole."
 
 [sub_resource type="Resource" id="Resource_6txao"]
 resource_name = "6 Show the pipe"
 script = ExtResource("8_yfv1q")
 target = NodePath("Goals/PipeZone")
+duration = 2.1
 
 [sub_resource type="Resource" id="Resource_0uacf"]
 script = ExtResource("4_sewd4")
@@ -76,6 +103,7 @@ resource_name = "8 Swarm at the pipe"
 script = ExtResource("9_mfqif")
 target = NodePath("Goals/PipeZone")
 radius = 650.0
+hint = "Bring your swarm close to the pipe on the right."
 
 [sub_resource type="Resource" id="Resource_mvr6h"]
 resource_name = "9 Allow the key O"
@@ -85,21 +113,18 @@ property = &"open_with_key"
 
 [sub_resource type="Resource" id="Resource_gvtfn"]
 script = ExtResource("4_sewd4")
-text = "Now press O to open the pipe."
-
-[sub_resource type="Resource" id="Resource_imfjt"]
-script = ExtResource("4_sewd4")
-text = "That saves the boids and brings them into the next level."
+text = "Now press O to open the pipe and save the boids."
 
 [sub_resource type="Resource" id="Resource_468jc"]
 resource_name = "10 Open the pipe"
 script = ExtResource("5_oyltp")
-lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_gvtfn"), SubResource("Resource_imfjt")])
+lines = Array[ExtResource("4_sewd4")]([SubResource("Resource_gvtfn")])
 
 [sub_resource type="Resource" id="Resource_hid1d"]
 resource_name = "11 Pipe is open"
 script = ExtResource("10_x6hvm")
 target = NodePath("Goals/PipeZone")
+hint = "Press O to open the pipe."
 
 [resource]
 script = ExtResource("1_pj7e5")

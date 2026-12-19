@@ -13,7 +13,7 @@ signal finished
 ## Speed of the typing.
 @export_range(10.0, 200.0, 1.0, "suffix:chars/s") var typing_speed: float = 45.0
 ## Reading time of a line without a minimum time: this much plus [member seconds_per_char].
-@export_range(0.0, 10.0, 0.1, "suffix:s") var base_reading_time: float = 8.0
+@export_range(0.0, 10.0, 0.1, "suffix:s") var base_reading_time: float = 5.0
 ## Reading time per character of the text.
 @export_range(0.0, 0.2, 0.005, "suffix:s") var seconds_per_char: float = 0.035
 ## Time to fade in and out.
@@ -21,7 +21,7 @@ signal finished
 ## Action that skips. The built-in ui_accept is Space and Enter.
 @export var skip_action: StringName = &"ui_accept"
 
-enum State { IDLE, SHOWING, CLOSING }
+enum State { IDLE, SHOWING, HINT, CLOSING }
 
 var _state: State = State.IDLE
 var _lines: Array[DialogLine] = []
@@ -42,9 +42,9 @@ func _ready() -> void:
 	set_process(false)
 
 
-## True from [method show_lines] until the last line has faded out.
+## True from [method show_lines] until the last line has faded out. A hint does not count.
 func is_showing() -> bool:
-	return _state != State.IDLE
+	return _state == State.SHOWING or _state == State.CLOSING
 
 
 ## Shows [param lines] one after the other. Does not wait; see [signal finished].
@@ -59,6 +59,26 @@ func show_lines(lines: Array[DialogLine]) -> void:
 	_fade_to(1.0)
 	set_process(true)
 	_next_line()
+
+
+## Shows [param text] and leaves it there until [method clear_hint] or [method show_lines].
+## The player cannot skip it. Steps that wait for the player use it for what is expected.
+func show_hint(text: String) -> void:
+	_lines.clear()
+	_voice.stop()
+	_state = State.HINT
+	_text.text = text
+	_text.visible_characters = -1
+	_hint.modulate.a = 0.0
+	_panel.visible = true
+	_fade_to(1.0)
+	set_process(false)
+
+
+## Fades out a hint. Does nothing while lines are showing.
+func clear_hint() -> void:
+	if _state == State.HINT:
+		_close()
 
 
 func _next_line() -> void:

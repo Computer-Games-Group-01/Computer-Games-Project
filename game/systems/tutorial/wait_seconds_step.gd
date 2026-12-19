@@ -1,5 +1,5 @@
 class_name WaitSecondsStep
-extends TutorialStep
+extends WaitStep
 ## Does nothing for a while, e.g. so that the player can look around before the first text.
 
 ## How long this step lasts.

@@ -73,7 +73,7 @@ Computer-Games-Project/
 └── game/                Godot project root (project.godot), not the repo root
     ├── assets/          art only, in LFS: boids/, enemies/, fields/, level/, obstacles/
     ├── autoload/        events.gd (Events), game_state.gd (GameState)
-    ├── components/      reusable child nodes: lifetime/ (Lifetime), decay_visual/ (DecayVisual)
+    ├── components/      reusable child nodes: lifetime/ (Lifetime), decay_visual/ (DecayVisual), open_on_key/ (OpenOnKey)
     ├── debug/           debug mode, autoload Debug (debug.tscn), removed in release builds
     ├── entities/        placeable scenes, one folder per scene (scene + script)
     │   ├── enemies/           enemy.gd (class Enemy), enemy_base.tscn, enemy_effect_trigger.gd,
@@ -82,13 +82,13 @@ Computer-Games-Project/
     │   ├── obstacles/         obstacle.gd base; circle_, rect_, net_, pixel_map_obstacle/
     │   └── zones/             boid_zone.gd base; rescue_zone/ (goal), spawn_zone/ (start)
     ├── levels/          level_base.tscn, level_root.gd, level_info.gd, level_list.tres, tile_terrain.gd,
-    │                    tiles/ (terrain_tileset.tres), level_01/, level_01_png/ (old level 1 with the PNG map), level_test/ (TileMap test level)
+    │                    tiles/ (terrain_tileset.tres), level_01/, level_02/ (test level for the transition), level_01_png/ (old level 1 with the PNG map), level_test/ (TileMap test level)
     ├── main/            main.tscn (main scene), world.tscn, round_rules, round_result
     ├── systems/
     │   ├── boids/       BoidWorld simulation; data only in types/, effects/, settings/
     │   ├── camera/      camera_rig
     │   └── player/      PlayerController, SwarmCommands, ItemEffects, inventory/, field_types/, item_types/
-    └── ui/hud/          hud, slot_bar/, ability_bar/, item_bar/, hotbar_theme.tres
+    └── ui/              hud/ (hud, slot_bar/, ability_bar/, item_bar/, hotbar_theme.tres), level_transition/
 ```
 
 Data-only folders: `game/assets/`, `systems/boids/types/`, `effects/`, `settings/`, `systems/player/field_types/`, `item_types/`, and the `.tres` files in `levels/`.
@@ -100,8 +100,8 @@ Where new things go:
 - Gravity field type: `game/entities/fields/<name>/` plus `game/systems/player/field_types/<name>.tres` (FieldType).
 - Obstacle: `game/entities/obstacles/<name>_obstacle/`. Zone: `game/entities/zones/<name>_zone/`.
 - Enemy: `game/entities/enemies/<name>_enemy/<name>_enemy.tscn`, inherited from `enemy_base.tscn`; art in `game/assets/enemies/`.
-- Level: `game/levels/level_<nn>/` with `level_<nn>.tscn` and `level_<nn>.tres`, listed in `levels/level_list.tres`.
-- UI element: `game/ui/hud/<name>/`. Reusable child behaviour: `game/components/<name>/`.
+- Level: `game/levels/level_<nn>/` with `level_<nn>.tscn` and `level_<nn>.tres`, listed in `levels/level_list.tres` (steps: `docs/Neues_Level.md`).
+- UI element: `game/ui/hud/<name>/`; full-screen screens such as the level transition: `game/ui/<name>/`. Reusable child behaviour: `game/components/<name>/`.
 - Experiments: `game/levels/sandbox/sandbox_<name>.tscn` (the folder does not exist yet).
 - New autoload: last resort, needs team agreement because it changes `project.godot`.
 
@@ -125,7 +125,11 @@ Running Godot can write files; run `git status` afterwards and report unexpected
 
 ## 7. Architecture and key concepts
 
-Flow: `main/main.tscn` loads the current level from GameState and connects HUD and World. `World.load_level()` (`main/world.gd`) adds the level, sets `BoidWorld.world_rect` to the level's `get_swim_area()` and the camera bounds to its full `world_rect`, calls `setup(boid_world)` on the group `uses_boids`, resets the PlayerController with the level's FieldRules, starts RoundRules and emits `Events.level_started`. `unload_level()` frees the level and placed fields and calls `BoidWorld.clear()`.
+Flow: `main/main.tscn` loads the current level from GameState and connects HUD and World. `World.load_level()` (`main/world.gd`) adds the level, sets `BoidWorld.world_rect` to the level's `get_swim_area()` and the camera bounds to its full `world_rect`, calls `setup(boid_world)` on the group `uses_boids`, resets the PlayerController with the level's FieldRules, starts RoundRules sets `World.current_info` and emits `Events.level_started`. `unload_level()` frees the level and placed fields and calls `BoidWorld.clear()`.
+
+Level flow: `GameState` knows order and position (`current()`, `has_next()`, `advance()`), `Main` decides when to switch, `World` only loads and unloads. Every trigger for the next level calls `Main.request_next_level()` (key `level_next` = N), which checks `LevelInfo.min_rescued_to_advance` (0 = always) and `has_next()`. The fish rescued in a level (`RoundRules.rescued_count()`, keeps counting after the round ended, HUD gets it through `Events.rescued_total_changed`) go to `GameState.carried_boids`; `World.load_level()` gives exactly that number to `LevelRoot.first_spawn()` (topmost SpawnZone in the tree), other spawns keep their `boid_count`. Do not use `change_scene_to_*` for levels: it would drop World and HUD.
+
+Level change with transition (`Main._change_level()`): `GameState.advance()`, load the next scene in a thread, `LevelTransition.cover()` (screen closes, a pipe with a swimming swarm and the figures of the finished level), `World.process_mode = DISABLED` while the level is swapped (nothing runs that the player misses, e.g. a PipeSpawn's delay), `World.snap_camera()`, `hold()` (at least `min_hold` s so the figures can be read) and until no node is left in the group `PixelMapObstacle.BUILDING_GROUP`, World runs again, `reveal()`. The wall maps (the distance field of `PixelMapObstacle`, which `TileTerrain` bakes at every level start and which takes the longest) are calculated on worker threads while `PixelMapObstacle.build_in_background` is set, which only `_change_level()` does; restart and F6 still wait for it so that the walls exist from the first frame. `Main._changing` makes N and R do nothing meanwhile. Restart (R) and F6 start without transition. The figures are `StatLine`s built by `LevelSummary.lines()` from the `RoundResult` (`RoundRules.result()`): a new figure is one more line there; the screen needs no change. Scene and scripts: `ui/level_transition/` (`transition_swarm.gd` only draws sprites, no simulation; walls use `assets/level/pipe/pipe_body.png`). `Main` creates the scene itself, so `main.tscn` is unchanged.
 
 Autoloads:
 
@@ -171,7 +175,8 @@ Zones (`game/entities/zones/boid_zone.gd`, `@tool`): base for everything that ac
 - Obstacle (`entities/obstacles/obstacle.gd`): implement `surface_distance()`, `surface_normal()`, `bounding_radius()`; keep node scale at (1, 1), size through exports. `constrain()` and `push_out()` are built from these, so every obstacle (rocks, PNG maps, the TileMap WallCollision) blocks boids and enemies; nets are no Obstacle and let enemies pass.
 - NetObstacle (`entities/obstacles/net_obstacle/`): with `box_texture` a one-way trap box; caught boids get `trap_effect` (`net_trap.tres`, Hidden From Enemies and Boids: enemies ignore caught boids, the swarm does not flock with them) and `constrain()` keeps them inside until hazards no longer notice them.
 - Enemy (`entities/enemies/enemy.gd`, `@tool`): template for every enemy, set up through exports: movement mode (STATIC, PATH, POINTS, WANDER), vision, kill zone, `effect_triggers` (EnemyEffectTrigger resources: aura or on-enter effect, optional kill), scare field, optional pull by gravity fields. States IDLE, PATROL, CHASE, RETURN, STUNNED, DEAD. Behaviour that differs overrides the hooks at the bottom (`_find_target()`, `_on_...()`). Needs a child Node2D "Visual" (configuration warning). Swordfish is an inherited scene of `enemy_base.tscn`; anglerfish uses `enemy.gd` directly. Walls: after every move the enemy is pushed out of solid zones by `collision_radius` (blue circle; `kill_radius` only decides which boids die), and IDLE/RETURN targets and wander goals inside walls are moved to their edge, so it cannot hang there.
-- RescueZone (goal, optional child GravityField "GoalPull"). SpawnZone (Marker2D, not a BoidZone) spawns its swarm in `setup()`.
+- RescueZone (goal, optional child GravityField "GoalPull"). PipeZone (`zones/pipe_zone/`, inherited from rescue_zone.tscn) is a goal as a pipe: `state` BLOCKED (default) / OPEN, opened through `open()` (for now by its child OpenOnKey, key `pipe_open` = O; a switch or item later only has to call `open()`); a solid zone whose `constrain()` moves boids with a current that grows towards the mouth and keeps them out of the pipe; back and whirlpool at z_index 2, pipe and front rim at 4 (boids are 3). SpawnZone (Marker2D, not a BoidZone) spawns its swarm in `setup()`. PipeSpawn (`zones/pipe_spawn/`, inherited from spawn_zone.tscn, so carried fish can come out of it) spawns all its boids at once, holds them inside with the effect `effects/in_pipe.tres` and releases them one by one; its child PipeOutlet (a solid BoidZone) carries them out and keeps everything out of the pipe. Shared pipe geometry: `zones/pipe_zone/pipe_shape.gd` (PipeShape).
+- CurrentStream (`zones/current_zone/`): a current along a path. The scene root is a Path2D (the level draws its curve in the editor; `active`, `width`, `speed`, `grip`, `fade`), its child CurrentFlow is a solid BoidZone that carries boids along it (a lookup grid built in `rebuild()`, so the cost per boid does not grow with the path) and lets them go at the end; enemies are not affected. The water is `current_water.gdshader` on a mesh made in code. A curve set or changed at run time is picked up, so a path drawn by the player can reuse the scene.
 - PixelMapObstacle: image pixels with alpha ≥ `alpha_threshold` are wall, turned into a signed distance field. The image is centred on the node with `pixel_scale` world px per pixel; grid point (x, y) is the centre of pixel (x, y).
 - Rule: `@tool` code runs in the editor; guard runtime logic with `Engine.is_editor_hint()`.
 

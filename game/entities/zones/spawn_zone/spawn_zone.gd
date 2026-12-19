@@ -14,6 +14,10 @@ extends Marker2D
 ## Kind of boid. Empty = the BoidWorld's default type.
 @export var boid_type: BoidType
 
+## Set by World for the first spawn point of a level: spawn exactly this many fish instead of
+## [member boid_count], 0 = none. -1 = use [member boid_count].
+var carried_count: int = -1
+
 
 func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius, Color(0.5, 0.8, 1.0, 0.08))
@@ -22,4 +26,6 @@ func _draw() -> void:
 
 ## Called by World through the group after loading the level.
 func setup(boid_world: BoidWorld) -> void:
-	boid_world.spawn(global_position, boid_count, radius, boid_type)
+	var count := boid_count if carried_count < 0 else carried_count
+	if count > 0:
+		boid_world.spawn(global_position, count, radius, boid_type)

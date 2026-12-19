@@ -11,6 +11,8 @@ extends Node
 
 var _result := RoundResult.new()
 var _required_reached := false
+## All boids rescued since the level started, also after the round has ended.
+var _rescued_total: int = 0
 
 
 func _ready() -> void:
@@ -28,8 +30,21 @@ func start(info: LevelInfo) -> void:
 	_result.remaining = _result.total
 	_result.required = ceili(_result.total * info.required_rescue_ratio)
 	_required_reached = false
+	_rescued_total = 0
 	set_process(true)
+	Events.rescued_total_changed.emit(_rescued_total)
 	Events.round_progressed.emit(_result)
+
+
+## The record of the current round, also after it has ended.
+func result() -> RoundResult:
+	return _result
+
+
+## Boids rescued in this level so far. Unlike [member RoundResult.rescued] it keeps counting
+## after the round has ended, until the next level is loaded.
+func rescued_count() -> int:
+	return _rescued_total
 
 
 ## Ends the round early: success if the minimum goal has been reached.
@@ -51,6 +66,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_boids_rescued(count: int) -> void:
+	_rescued_total += count
+	Events.rescued_total_changed.emit(_rescued_total)
 	# The result is final once the round has ended.
 	if _result.finished:
 		return

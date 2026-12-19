@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" uid="uid://x2nhsquqywbl" path="res://assets/level/fore_and_background_assets/stone_with_algae_animation.png" id="9_b3jm5"]
 [ext_resource type="Texture2D" uid="uid://7josopoaac3e" path="res://assets/obstacles/net_collisionbox.png" id="9_upmp1"]
 [ext_resource type="PackedScene" uid="uid://u0e6qxn3h1is" path="res://entities/enemies/swordfish_enemy/swordfish_enemy.tscn" id="11_qu0in"]
+[ext_resource type="PackedScene" uid="uid://ddtdft4yeopcs" path="res://entities/zones/rescue_zone/rescue_zone.tscn" id="12_ng00s"]
+[ext_resource type="PackedScene" uid="uid://eh1d1lmg46y3" path="res://entities/zones/current_zone/current_stream.tscn" id="13_cfw67"]
 [ext_resource type="PackedScene" uid="uid://dgwcm07sthphc" path="res://entities/zones/pipe_zone/pipe_zone.tscn" id="12_qu0in"]
 [ext_resource type="Texture2D" uid="uid://br2g45s8pxkuo" path="res://assets/level/fore_and_background_assets/bird_animation.png" id="13_ng00s"]
 [ext_resource type="PackedScene" uid="uid://ce2xf7cx60hjs" path="res://entities/enemies/anglerfish_enemy/anglerfish_enemy.tscn" id="14_cfw67"]
@@ -76,6 +78,12 @@ animations = [{
 "name": &"default",
 "speed": 5.0
 }]
+
+[sub_resource type="Curve2D" id="Curve2D_ehlne"]
+_data = {
+"points": PackedVector2Array(-209.22383, -103.818016, 209.22383, 103.818016, 0, 0, -159.86731, -252.97522, 159.86731, 252.97522, 434.9239, 377.76367, -200, 0, 0, 0, 901.82745, 682.19507)
+}
+point_count = 3
 
 [node name="Level01" unique_id=1397165770 instance=ExtResource("1_2n58o")]
 info = ExtResource("2_thp0t")
@@ -242,3 +250,9 @@ suction_ramp = 2.0
 swirl = 0.4
 capture_depth = 60.0
 capture_radius = 35.0
+
+[node name="CurrentStream" parent="." index="11" unique_id=1924266473 instance=ExtResource("13_cfw67")]
+position = Vector2(252, 1258)
+scale = Vector2(1.0390013, 0.6024669)
+curve = SubResource("Curve2D_ehlne")
+speed = 370.0

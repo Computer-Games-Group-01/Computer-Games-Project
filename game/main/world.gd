@@ -31,6 +31,12 @@ func load_level(level: LevelRoot, carried_boids: int = -1) -> void:
 	Events.level_started.emit(level.info)
 
 
+## Puts the camera at the start of the loaded level at once, e.g. behind a closed transition.
+func snap_camera() -> void:
+	for level: LevelRoot in level_slot.get_children():
+		camera.jump_to(level.get_start_position())
+
+
 ## Removes the level, placed fields and all boids.
 func unload_level() -> void:
 	for level in level_slot.get_children():

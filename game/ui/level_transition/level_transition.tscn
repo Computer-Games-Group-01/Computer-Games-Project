@@ -1,0 +1,112 @@
+[gd_scene format=3 uid="uid://bjkwwog67g3yh"]
+
+[ext_resource type="Script" uid="uid://br30m380d6xl4" path="res://ui/level_transition/level_transition.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://cl6t6apa6n8gq" path="res://assets/boids/boid_white.png" id="2_boid"]
+[ext_resource type="Shader" uid="uid://bjkhshl2qi3us" path="res://ui/level_transition/transition_backdrop.gdshader" id="3_shader"]
+[ext_resource type="Texture2D" uid="uid://biep1rmpmfurc" path="res://assets/level/pipe/pipe_body.png" id="4_wall"]
+[ext_resource type="Script" uid="uid://fo8j1skigg4r" path="res://ui/level_transition/transition_swarm.gd" id="5_swarm"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_backdrop"]
+shader = ExtResource("3_shader")
+shader_parameter/size_px = Vector2(1920, 1080)
+shader_parameter/scroll = 0.0
+shader_parameter/edge_color = Color(0.015, 0.03, 0.06, 1)
+shader_parameter/mid_color = Color(0.04, 0.12, 0.2, 1)
+shader_parameter/streak_color = Color(0.35, 0.65, 0.8, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 40.0
+content_margin_top = 24.0
+content_margin_right = 40.0
+content_margin_bottom = 28.0
+bg_color = Color(0.02, 0.05, 0.09, 0.8)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.5, 0.75, 0.85, 0.7)
+
+[node name="LevelTransition" type="CanvasLayer" unique_id=680871478]
+process_mode = 3
+layer = 100
+script = ExtResource("1_script")
+boid_texture = ExtResource("2_boid")
+boid_color = Color(0.9702262, 0.44399202, 0.51961726, 1)
+max_boids = 40
+min_hold = 7.0
+scroll_speed = 290.0
+
+[node name="Content" type="Control" parent="." unique_id=1149774893]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="Content" unique_id=1038263283]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_backdrop")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Ceiling" type="Sprite2D" parent="Content" unique_id=1235283473]
+unique_name_in_owner = true
+texture_repeat = 2
+scale = Vector2(5, 5)
+texture = ExtResource("4_wall")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 28, 400, 20)
+
+[node name="Floor" type="Sprite2D" parent="Content" unique_id=1829761477]
+unique_name_in_owner = true
+texture_repeat = 2
+scale = Vector2(5, 5)
+texture = ExtResource("4_wall")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 400, 20)
+
+[node name="Swarm" type="Node2D" parent="Content" unique_id=332755868]
+unique_name_in_owner = true
+script = ExtResource("5_swarm")
+
+[node name="Panel" type="PanelContainer" parent="Content" unique_id=1202035509]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -420.0
+offset_right = 280.0
+offset_bottom = -150.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Box" type="VBoxContainer" parent="Content/Panel" unique_id=1436010097]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="Content/Panel/Box" unique_id=62277623]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+horizontal_alignment = 1
+
+[node name="Rows" type="GridContainer" parent="Content/Panel/Box" unique_id=1855478544]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 80
+theme_override_constants/v_separation = 8
+columns = 2

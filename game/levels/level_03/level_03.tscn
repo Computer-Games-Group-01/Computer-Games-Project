@@ -4,7 +4,8 @@
 [ext_resource type="Resource" uid="uid://c4gseslmy1xk0" path="res://levels/level_03/level_03.tres" id="2_84pgm"]
 [ext_resource type="Texture2D" uid="uid://jkvepvrl2nbb" path="res://assets/level/map/water.png" id="2_jkes6"]
 [ext_resource type="PackedScene" uid="uid://coik4o7pf02md" path="res://entities/zones/spawn_zone/spawn_zone.tscn" id="4_kraxk"]
-[ext_resource type="PackedScene" uid="uid://ddtdft4yeopcs" path="res://entities/zones/rescue_zone/rescue_zone.tscn" id="5_te2qc"]
+[ext_resource type="PackedScene" path="res://entities/zones/pipe_spawn/pipe_spawn.tscn" id="5_a1syf"]
+[ext_resource type="PackedScene" uid="uid://dgwcm07sthphc" path="res://entities/zones/pipe_zone/pipe_zone.tscn" id="6_i3dki"]
 
 [node name="Level_03" unique_id=1397165770 instance=ExtResource("1_dkkn0")]
 info = ExtResource("2_84pgm")
@@ -17,14 +18,28 @@ position = Vector2(3198, 1802)
 scale = Vector2(5, 5)
 texture = ExtResource("2_jkes6")
 
-[node name="SpawnZone" parent="." index="9" unique_id=1756997800 instance=ExtResource("4_kraxk")]
-position = Vector2(1049, 2337)
-
-[node name="SpawnZone2" parent="." index="10" unique_id=157823098 instance=ExtResource("4_kraxk")]
+[node name="SpawnZone2" parent="." index="9" unique_id=157823098 instance=ExtResource("4_kraxk")]
 position = Vector2(2195, 1370)
 
-[node name="SpawnZone3" parent="." index="11" unique_id=1065830950 instance=ExtResource("4_kraxk")]
+[node name="SpawnZone3" parent="." index="10" unique_id=1065830950 instance=ExtResource("4_kraxk")]
 position = Vector2(4201, 2095)
 
-[node name="RescueZone" parent="." index="12" unique_id=850718578 instance=ExtResource("5_te2qc")]
-position = Vector2(4951, 1283)
+[node name="PipeSpawn" parent="." index="11" unique_id=372054240 instance=ExtResource("5_a1syf")]
+position = Vector2(309, 2237)
+length = 600.0
+start_delay = 0.8
+boids_per_second = 40.0
+eject_speed = 650.0
+jet_reach = 350.0
+spread = 35.0
+linger = 1.0
+
+[node name="PipeZone" parent="." index="12" unique_id=1981767718 instance=ExtResource("6_i3dki")]
+position = Vector2(5750, 1660)
+state = 1
+length = 970.0
+suction_speed = 900.0
+suction_ramp = 2.0
+swirl = 0.4
+capture_depth = 60.0
+capture_radius = 35.0

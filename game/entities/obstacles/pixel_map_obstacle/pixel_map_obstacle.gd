@@ -6,7 +6,8 @@ extends Obstacle
 @export var map_texture: Texture2D:
 	set(value):
 		map_texture = value
-		_rebuild_sdf()
+		if is_node_ready():
+			_rebuild_sdf(build_in_background and not Engine.is_editor_hint())
 		queue_redraw()
 		update_configuration_warnings() 
 
@@ -20,7 +21,8 @@ extends Obstacle
 @export_range(0.01, 1.0) var alpha_threshold: float = 0.5:
 	set(value):
 		alpha_threshold = value
-		_rebuild_sdf()
+		if is_node_ready():
+			_rebuild_sdf(build_in_background and not Engine.is_editor_hint())
 
 ## Whether the PNG map should also be drawn directly by this node
 @export var draw_texture: bool = true:
@@ -35,15 +37,43 @@ extends Obstacle
 		background_texture = value
 		queue_redraw()
 
+## Group of all obstacles that are still calculating their distance field.
+const BUILDING_GROUP := &"level_building"
+
+## While true, a map that is added to the tree calculates its distance field on worker threads
+## and the game goes on meanwhile (until it is done there are no walls: [method is_building]).
+## Main sets it while a level is loaded behind the level transition and waits for the group.
+static var build_in_background: bool = false
+
 var _w: int = 0
 var _h: int = 0
 var _sdf := PackedFloat32Array() # Stores the distance to the wall in image pixels
+var _build_task: int = -1
+var _saved_process_mode: ProcessMode = Node.PROCESS_MODE_INHERIT
+var _dist_out := PackedFloat32Array()
+var _dist_in := PackedFloat32Array()
 
 
 func _ready() -> void:
 	super._ready()
+	set_process(false)
 	if map_texture != null and _sdf.is_empty():
-		_rebuild_sdf()
+		_rebuild_sdf(build_in_background and not Engine.is_editor_hint())
+
+
+func _exit_tree() -> void:
+	super._exit_tree()
+	_wait_for_build()  # the thread must not outlive the node
+
+
+func _process(_delta: float) -> void:
+	if _build_task != -1 and WorkerThreadPool.is_task_completed(_build_task):
+		_wait_for_build()
+
+
+## True while the distance field is still being calculated in the background.
+func is_building() -> bool:
+	return _build_task != -1
 
 
 func bounding_radius() -> float:
@@ -113,7 +143,10 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 # --- Signed Distance Field calculation (Chamfer Distance Transform) ---
 
-func _rebuild_sdf() -> void:
+## Reads the map and calculates the distance field. With [param in_background] the work is done
+## by worker threads and the field is taken over a few frames later; otherwise this waits for it.
+func _rebuild_sdf(in_background: bool = false) -> void:
+	_wait_for_build()
 	if map_texture == null:
 		_sdf.clear()
 		_w = 0
@@ -125,24 +158,55 @@ func _rebuild_sdf() -> void:
 		return
 	if img.is_compressed():
 		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
 
 	_w = img.get_width()
 	_h = img.get_height()
+	var data := img.get_data()
+	var limit := ceili(alpha_threshold * 255.0 - 0.0001)  # smallest alpha byte that is a wall
+	_build_task = WorkerThreadPool.add_task(_build_field.bind(data, limit), false, "PixelMapObstacle")
+	if in_background:
+		add_to_group(BUILDING_GROUP)
+		_saved_process_mode = process_mode
+		process_mode = Node.PROCESS_MODE_ALWAYS  # also polls while the World stands still
+		set_process(true)
+	else:
+		_wait_for_build()
+
+
+## Runs on a worker thread: the wall mask and the two distance fields, one of them on a second
+## thread. [param rgba] is the image, [param limit] the smallest alpha byte that is a wall.
+func _build_field(rgba: PackedByteArray, limit: int) -> void:
 	var n := _w * _h
 	var solid_mask := PackedByteArray()
 	solid_mask.resize(n)
-
-	for y in _h:
-		for x in _w:
-			var is_wall := img.get_pixel(x, y).a >= alpha_threshold
-			solid_mask[y * _w + x] = 1 if is_wall else 0
-
-	var dist_out := _compute_distance_field(solid_mask, false) # Distance to nearest obstacle
-	var dist_in := _compute_distance_field(solid_mask, true)   # Distance outward (if boid is inside)
-
-	_sdf.resize(n)
 	for i in n:
-		_sdf[i] = dist_out[i] - dist_in[i]
+		solid_mask[i] = 1 if rgba[i * 4 + 3] >= limit else 0
+	var inside_task := WorkerThreadPool.add_task(_build_inside.bind(solid_mask))
+	var out := _compute_distance_field(solid_mask, false)  # Distance to nearest obstacle
+	WorkerThreadPool.wait_for_task_completion(inside_task)
+	for i in out.size():
+		out[i] -= _dist_in[i]
+	_dist_out = out
+
+
+func _build_inside(solid_mask: PackedByteArray) -> void:
+	_dist_in = _compute_distance_field(solid_mask, true)  # Distance outward (if boid is inside)
+
+
+## Waits for a running calculation and takes over its result.
+func _wait_for_build() -> void:
+	if _build_task == -1:
+		return
+	WorkerThreadPool.wait_for_task_completion(_build_task)
+	_build_task = -1
+	_sdf = _dist_out
+	_dist_out = PackedFloat32Array()
+	_dist_in = PackedFloat32Array()
+	if is_in_group(BUILDING_GROUP):
+		remove_from_group(BUILDING_GROUP)
+		process_mode = _saved_process_mode
+	set_process(false)
 
 
 func _compute_distance_field(mask: PackedByteArray, invert: bool) -> PackedFloat32Array:

@@ -120,9 +120,11 @@ boid_count = 100
 [node name="Obstacles" parent="." index="5" unique_id=562670060]
 position = Vector2(-15, -47)
 
-[node name="CrabZone" parent="Obstacles" index="0" unique_id=680586892 instance=ExtResource("6_cfw67")]
+[node name="CrabZone" parent="Obstacles" index="0" unique_id=680586892 node_paths=PackedStringArray("targets") instance=ExtResource("6_cfw67")]
 visibility_layer = 33
 position = Vector2(6092, 2743)
+targets = [NodePath("../../PipeZone")]
+hold_strength = 8.0
 
 [node name="Fields" parent="." index="6" unique_id=556887336]
 z_index = 0

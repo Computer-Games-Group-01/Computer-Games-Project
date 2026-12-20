@@ -14,8 +14,9 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[node name="CrabZone" type="Node2D" unique_id=680586892]
+[node name="CrabZone" type="Node2D" unique_id=680586892 node_paths=PackedStringArray("targets")]
 script = ExtResource("1_crab")
+targets = [null]
 
 [node name="Visual" type="Node2D" parent="." unique_id=252996190]
 unique_name_in_owner = true

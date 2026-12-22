@@ -4,11 +4,8 @@ extends BoidZone
 ## A crab that clears the way for a price. When the swarm swims up to it, the crab offers a
 ## deal in a speech bubble: [member cost] fish for opening everything in [member targets]
 ## (e.g. a blocked [PipeZone]). The player accepts with the key of [member interact_action].
-## Swimming away again is "no": the crab goes back to waiting and the fish stay alive.
-##
-## The crab and its targets are placed in the level independently of each other and linked
-## through [member targets]; a target only needs an open() method. The fish paid are killed,
-## so they count as died in the round result.
+## While waiting for a decision, nearby fish are held firmly in place and can only be pulled
+## away by a gravity field.
 ##
 ## Scene layout: root with this script, a child Node2D "Visual" that holds the art, and the
 ## speech bubble "Bubble" with a Label "BubbleLabel". Place it in the level's Obstacles
@@ -38,14 +35,21 @@ const POLL_INTERVAL: float = 0.1
 
 @export_group("Contact")
 ## Boids closer to the crab than this count as in contact: they get the offer, can pay, and
-## are slowed down by [member hold_strength].
+## are held firmly until the deal is made or a gravity field pulls them out.
 @export_range(0.0, 1000.0, 1.0, "or_greater", "suffix:px") var contact_radius: float = 220.0:
 	set(value):
 		contact_radius = value
 		queue_redraw()
-## How strongly boids in contact are slowed down, so there is time to decide. Only a soft
-## brake: they can still swim away. 0 = off. Ends when the deal is made.
-@export_range(0.0, 10.0, 0.1, "or_greater", "suffix:1/s") var hold_strength: float = 2.0
+## Damping inside the contact area (keep below ~30 for stability). 0 = hold completely off.
+@export_range(0.0, 30.0, 0.1, "or_greater", "suffix:1/s") var hold_strength: float = 12.0
+## Width of the inner-facing rim inside [member contact_radius]. Inside the core, velocity is
+## zeroed; inside the rim, outward motion is blocked and [member edge_pull] pulls back in.
+@export_range(0.0, 200.0, 1.0, "suffix:px") var rim_width: float = 35.0:
+	set(value):
+		rim_width = value
+		queue_redraw()
+## Inward pull inside the rim (px/s²), so flocking cannot push a fish over the outer border.
+@export_range(0.0, 5000.0, 10.0, "or_greater", "suffix:px/s²") var edge_pull: float = 1500.0
 
 @export_group("Speech bubble")
 ## Text of the offer. {cost} = price, {key} = key of [member interact_action].
@@ -61,10 +65,22 @@ var state: State = State.WAITING
 
 var _nearby: int = 0
 var _poll_left: float = 0.0
+var _gravity_zones: Array[BoidZone] = []
 
 @onready var _visual: Node2D = %Visual
 @onready var _bubble: PanelContainer = %Bubble
 @onready var _label: Label = %BubbleLabel
+
+
+func _ready() -> void:
+	super()
+	solid = true
+
+
+func _physics_process(_delta: float) -> void:
+	if Engine.is_editor_hint() or boids == null or state == State.DONE:
+		return
+	_refresh_gravity_zones()
 
 
 func _process(delta: float) -> void:
@@ -89,9 +105,55 @@ func get_reach() -> float:
 	return contact_radius if hold_strength > 0.0 and state != State.DONE else 0.0
 
 
-## The soft brake: a pull against the boid's own velocity (px/s²).
+## Damping inside the core plus inward rim pull (px/s²), skipped inside gravity fields.
 func get_force_on(boid: Boid) -> Vector2:
-	return boid.velocity * -hold_strength
+	if state == State.DONE or hold_strength <= 0.0 or _is_in_gravity_field(boid.position):
+		return Vector2.ZERO
+	var to_crab := global_position - boid.position
+	var dist_sq := to_crab.length_squared()
+	var inner_radius := maxf(0.0, contact_radius - rim_width)
+	if dist_sq <= inner_radius * inner_radius:
+		return boid.velocity * -hold_strength
+	if dist_sq <= contact_radius * contact_radius:
+		var dir := to_crab / sqrt(dist_sq)
+		return dir * edge_pull + boid.velocity * -hold_strength
+	return Vector2.ZERO
+
+
+## Hard hold: zeroes velocity in the core and strips outward velocity in the rim, unless a
+## gravity field reaches the boid.
+func constrain(boid: Boid) -> void:
+	if state == State.DONE or hold_strength <= 0.0 or _is_in_gravity_field(boid.position):
+		return
+	var offset := boid.position - global_position
+	var dist_sq := offset.length_squared()
+	if dist_sq > contact_radius * contact_radius:
+		return
+	var inner_radius := maxf(0.0, contact_radius - rim_width)
+	if dist_sq <= inner_radius * inner_radius:
+		boid.velocity = Vector2.ZERO
+		return
+	var normal := offset / sqrt(dist_sq)
+	var outward := boid.velocity.dot(normal)
+	if outward > 0.0:
+		boid.velocity -= normal * outward
+
+
+func _refresh_gravity_zones() -> void:
+	_gravity_zones.clear()
+	for node in get_tree().get_nodes_in_group(&"uses_boids"):
+		if node != self and node is GravityField:
+			_gravity_zones.append(node as BoidZone)
+
+
+func _is_in_gravity_field(world_pos: Vector2) -> bool:
+	for zone in _gravity_zones:
+		if not is_instance_valid(zone):
+			continue
+		var r := zone.get_reach()
+		if r > 0.0 and world_pos.distance_squared_to(zone.global_position) <= r * r:
+			return true
+	return false
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -160,7 +222,11 @@ func _play_deal_animation() -> void:
 	tween.tween_property(_visual, "scale", Vector2.ONE, 0.2)
 
 
-## Only in the editor: the contact range.
+## Only in the editor: outer contact radius (cyan) and inner hard-hold core (orange).
 func _draw() -> void:
-	if Engine.is_editor_hint():
-		draw_arc(Vector2.ZERO, contact_radius, 0.0, TAU, 64, Color(0.4, 0.9, 1.0, 0.6), 2.0, true)
+	if not Engine.is_editor_hint():
+		return
+	draw_arc(Vector2.ZERO, contact_radius, 0.0, TAU, 64, Color(0.4, 0.9, 1.0, 0.6), 2.0, true)
+	var inner_radius := maxf(0.0, contact_radius - rim_width)
+	if inner_radius > 0.0 and rim_width > 0.0:
+		draw_arc(Vector2.ZERO, inner_radius, 0.0, TAU, 64, Color(1.0, 0.65, 0.25, 0.55), 1.5, true)

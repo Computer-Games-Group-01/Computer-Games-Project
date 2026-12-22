@@ -124,7 +124,10 @@ position = Vector2(-15, -47)
 visibility_layer = 33
 position = Vector2(6092, 2743)
 targets = [NodePath("../../PipeZone")]
-hold_strength = 8.0
+contact_radius = 300.0
+hold_strength = 10.0
+rim_width = null
+edge_pull = null
 
 [node name="Fields" parent="." index="6" unique_id=556887336]
 z_index = 0

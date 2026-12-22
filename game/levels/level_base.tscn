@@ -23,6 +23,10 @@
 [ext_resource type="Texture2D" uid="uid://d08w6tg0nma8c" path="res://assets/level/fore_and_background_assets/key.png" id="14_gei2l"]
 [ext_resource type="PackedScene" uid="uid://cnrvx5ei7qcwg" path="res://entities/obstacles/pixel_map_obstacle/PixelMapObstacle.tscn" id="14_ts4ud"]
 [ext_resource type="Texture2D" uid="uid://croqhorxtcafy" path="res://assets/level/fore_and_background_assets/hotairballoon.png" id="15_2jxda"]
+[ext_resource type="Texture2D" uid="uid://celk3tiaiux5p" path="res://assets/level/fore_and_background_assets/crab.png" id="18_vbf2v"]
+[ext_resource type="Texture2D" uid="uid://bi2g85oittngt" path="res://assets/obstacles/plasticbag.png" id="24_hp1y2"]
+[ext_resource type="Texture2D" uid="uid://ca20oec76356g" path="res://assets/obstacles/cartire.png" id="25_vbf2v"]
+[ext_resource type="Texture2D" uid="uid://bggmluf4pcouu" path="res://assets/obstacles/bottle.png" id="26_d62qi"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gei2l"]
 atlas = ExtResource("8_gei2l")
@@ -214,6 +218,11 @@ position = Vector2(-79, 45.4)
 sprite_frames = SubResource("SpriteFrames_bdhaf")
 autoplay = "default"
 
+[node name="Crab" type="Sprite2D" parent="BackgroundAssets" unique_id=1481163847]
+position = Vector2(-20.799995, 59.2)
+scale = Vector2(0.78124994, 0.70624995)
+texture = ExtResource("18_vbf2v")
+
 [node name="ForegroundAssets" type="Node2D" parent="." unique_id=1303025821]
 z_index = 6
 position = Vector2(0.9999999, 47.000004)
@@ -246,3 +255,15 @@ speed_scale = 0.2
 [node name="Key" type="Sprite2D" parent="ForegroundAssets" unique_id=512927938]
 position = Vector2(56.000004, -56.199997)
 texture = ExtResource("14_gei2l")
+
+[node name="PlasticBag" type="Sprite2D" parent="ForegroundAssets" unique_id=1188007878]
+position = Vector2(138.99998, -26.399998)
+texture = ExtResource("24_hp1y2")
+
+[node name="CarTire" type="Sprite2D" parent="ForegroundAssets" unique_id=174163854]
+position = Vector2(129.79999, -48.199997)
+texture = ExtResource("25_vbf2v")
+
+[node name="Bottle" type="Sprite2D" parent="ForegroundAssets" unique_id=2073621852]
+position = Vector2(73.399994, -54.799995)
+texture = ExtResource("26_d62qi")

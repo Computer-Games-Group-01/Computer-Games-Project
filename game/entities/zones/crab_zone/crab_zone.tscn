@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://gxhliht6tm41"]
+
+[ext_resource type="Script" uid="uid://doq74vcunirxv" path="res://entities/zones/crab_zone/crab_zone.gd" id="1_crab"]
+[ext_resource type="Texture2D" uid="uid://celk3tiaiux5p" path="res://assets/level/fore_and_background_assets/crab.png" id="2_crab"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bubble"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.05, 0.1, 0.18, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="CrabZone" type="Node2D" unique_id=680586892 node_paths=PackedStringArray("targets")]
+script = ExtResource("1_crab")
+targets = [null]
+
+[node name="Visual" type="Node2D" parent="." unique_id=252996190]
+unique_name_in_owner = true
+
+[node name="Sprite" type="Sprite2D" parent="Visual" unique_id=1480358139]
+scale = Vector2(5, 5)
+texture = ExtResource("2_crab")
+
+[node name="Bubble" type="PanelContainer" parent="." unique_id=1594885683]
+unique_name_in_owner = true
+visible = false
+z_index = 20
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bubble")
+
+[node name="BubbleLabel" type="Label" parent="Bubble" unique_id=1504074172]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+autowrap_mode = 3

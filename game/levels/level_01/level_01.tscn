@@ -4,14 +4,14 @@
 [ext_resource type="Resource" uid="uid://6egvh4jk5yit" path="res://levels/level_01/level_01.tres" id="2_thp0t"]
 [ext_resource type="Texture2D" uid="uid://lw7cepwy2v8v" path="res://assets/level/map/sky_scroller.png" id="3_qu0in"]
 [ext_resource type="Texture2D" uid="uid://jkvepvrl2nbb" path="res://assets/level/map/water.png" id="4_ng00s"]
+[ext_resource type="PackedScene" uid="uid://gxhliht6tm41" path="res://entities/zones/crab_zone/crab_zone.tscn" id="6_cfw67"]
 [ext_resource type="PackedScene" uid="uid://coik4o7pf02md" path="res://entities/zones/spawn_zone/spawn_zone.tscn" id="7_ng00s"]
 [ext_resource type="PackedScene" uid="uid://qb1lqiw5mqgg" path="res://entities/obstacles/net_obstacle/net_obstacle.tscn" id="8_b3jm5"]
 [ext_resource type="Texture2D" uid="uid://x2nhsquqywbl" path="res://assets/level/fore_and_background_assets/stone_with_algae_animation.png" id="9_b3jm5"]
 [ext_resource type="Texture2D" uid="uid://7josopoaac3e" path="res://assets/obstacles/net_collisionbox.png" id="9_upmp1"]
 [ext_resource type="PackedScene" uid="uid://u0e6qxn3h1is" path="res://entities/enemies/swordfish_enemy/swordfish_enemy.tscn" id="11_qu0in"]
-[ext_resource type="PackedScene" uid="uid://ddtdft4yeopcs" path="res://entities/zones/rescue_zone/rescue_zone.tscn" id="12_ng00s"]
-[ext_resource type="PackedScene" uid="uid://eh1d1lmg46y3" path="res://entities/zones/current_zone/current_stream.tscn" id="13_cfw67"]
 [ext_resource type="PackedScene" uid="uid://dgwcm07sthphc" path="res://entities/zones/pipe_zone/pipe_zone.tscn" id="12_qu0in"]
+[ext_resource type="PackedScene" uid="uid://eh1d1lmg46y3" path="res://entities/zones/current_zone/current_stream.tscn" id="13_cfw67"]
 [ext_resource type="Texture2D" uid="uid://br2g45s8pxkuo" path="res://assets/level/fore_and_background_assets/bird_animation.png" id="13_ng00s"]
 [ext_resource type="PackedScene" uid="uid://ce2xf7cx60hjs" path="res://entities/enemies/anglerfish_enemy/anglerfish_enemy.tscn" id="14_cfw67"]
 
@@ -120,6 +120,15 @@ boid_count = 100
 [node name="Obstacles" parent="." index="5" unique_id=562670060]
 position = Vector2(-15, -47)
 
+[node name="CrabZone" parent="Obstacles" index="0" unique_id=680586892 node_paths=PackedStringArray("targets") instance=ExtResource("6_cfw67")]
+visibility_layer = 33
+position = Vector2(6092, 2743)
+targets = [NodePath("../../PipeZone")]
+contact_radius = 300.0
+hold_strength = 10.0
+rim_width = null
+edge_pull = null
+
 [node name="Fields" parent="." index="6" unique_id=556887336]
 z_index = 0
 
@@ -215,6 +224,9 @@ position = Vector2(406.59998, 566.8)
 scale = Vector2(0.8, 0.8)
 frame_progress = 0.5605702
 speed_scale = 0.1
+
+[node name="Crab" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="18" unique_id=1481163847]
+position = Vector2(1357.8, 507.80005)
 
 [node name="BigFishSkeleton" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="0" unique_id=1074640787]
 position = Vector2(123.2, 374.59998)

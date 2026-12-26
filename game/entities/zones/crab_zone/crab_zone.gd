@@ -7,9 +7,10 @@ extends BoidZone
 ## While waiting for a decision, nearby fish are held firmly in place and can only be pulled
 ## away by a gravity field.
 ##
-## Scene layout: root with this script, a child Node2D "Visual" that holds the art, and the
-## speech bubble "Bubble" with a Label "BubbleLabel". Place it in the level's Obstacles
-## container, so the boids swim in front of it.
+## Scene layout: root with this script, a child Node2D "Visual" that holds the art (optional
+## child AnimatedSprite2D named "CrabSprite" with "idle" / "deal" animations), and the speech
+## bubble "Bubble" with a Label "BubbleLabel". Place it in the level's Obstacles container,
+## so the boids swim in front of it.
 
 enum State {
 	WAITING,  ## nobody is in contact range, the crab waits
@@ -59,6 +60,21 @@ const POLL_INTERVAL: float = 0.1
 @export_multiline var missing_text: String = "I want {cost} fish. You only brought {have}."
 ## Bottom centre of the bubble, relative to the crab.
 @export var bubble_offset: Vector2 = Vector2(0.0, -120.0)
+
+@export_group("Trash & Animation")
+## Müll-Nodes im Level (z. B. Flaschen, Reifen, Tüten), die die Krabbe beim Deal wegräumt.
+@export var trash_items: Array[Node2D] = []
+## Wohin die Krabbe nach dem Wegräumen läuft (relativ zur Startposition von "Visual"),
+## damit der Weg frei aussieht. Vector2.ZERO = zurück zum Startplatz.
+@export var move_aside_offset: Vector2 = Vector2(90.0, 0.0)
+## Richtung, in die der Müll weggeschleudert wird (wird automatisch normalisiert).
+@export var throw_direction: Vector2 = Vector2(1.0, -0.6)
+## Wie weit der Müll wegfliegt (px).
+@export_range(20.0, 500.0, 5.0, "suffix:px") var throw_distance: float = 140.0
+## Laufgeschwindigkeit der Krabbe zwischen den Müllteilen (px/s).
+@export_range(100.0, 1200.0, 10.0, "suffix:px/s") var scuttle_speed: float = 420.0
+## Optional: kleiner Partikel-Puff (z. B. Blasen/Staub) pro weggeräumtem Müllstück.
+@export var puff_particles: CPUParticles2D
 
 ## Where the crab is in its deal. Read only: changed by the crab itself.
 var state: State = State.WAITING
@@ -168,19 +184,16 @@ func _get_configuration_warnings() -> PackedStringArray:
 	return warnings
 
 
-## Checks live whether enough boids are in contact; if so, takes the price and opens the
-## targets.
+## Checks live whether enough boids are in contact; if so, takes the price and starts the
+## clearing animation before opening targets.
 func _try_deal() -> void:
 	var near := boids.query_circle(global_position, contact_radius)
 	if near.size() < cost:
 		return
 	boids.kill(_nearest(near, cost))
 	state = State.DONE
-	for target in targets:
-		if target != null and target.has_method(&"open"):
-			target.call(&"open")
 	_update_bubble()
-	_play_deal_animation()
+	_play_clearing_sequence()
 
 
 ## The [param count] boids of [param indices] that are nearest to the crab.
@@ -192,8 +205,7 @@ func _nearest(indices: PackedInt32Array, count: int) -> PackedInt32Array:
 
 
 func _is_closer(a: int, b: int) -> bool:
-	return boids.position_of(a).distance_squared_to(global_position) \
-			< boids.position_of(b).distance_squared_to(global_position)
+	return boids.position_of(a).distance_squared_to(global_position) < boids.position_of(b).distance_squared_to(global_position)
 
 
 func _update_bubble() -> void:
@@ -215,11 +227,121 @@ func _place_bubble() -> void:
 	_bubble.position = bubble_offset - Vector2(_bubble.size.x * 0.5, _bubble.size.y)
 
 
-## Placeholder until the art team animates the crab: a short pulse of "Visual".
-func _play_deal_animation() -> void:
-	var tween := create_tween()
-	tween.tween_property(_visual, "scale", Vector2.ONE * 1.3, 0.12)
-	tween.tween_property(_visual, "scale", Vector2.ONE, 0.2)
+func _play_clearing_sequence() -> void:
+	var base_pos := _visual.position
+	var base_rot := _visual.rotation
+	var base_scale := _visual.scale
+
+	var sprite := _visual.get_node_or_null("CrabSprite") as AnimatedSprite2D
+	if sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"deal"):
+		sprite.play(&"deal")
+
+	# 1. Kurzes Ausholen (Anticipation)
+	var prep := create_tween().set_parallel(true)
+	prep.tween_property(_visual, "scale", base_scale * Vector2(1.18, 0.82), 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	prep.tween_property(_visual, "rotation", base_rot - 0.1, 0.1)
+	await prep.finished
+	if not is_inside_tree():
+		return
+
+	# 2. Müllstücke nacheinander (immer das nächste zuerst) anlaufen und wegräumen
+	var remaining: Array[Node2D] = []
+	for item in trash_items:
+		if is_instance_valid(item):
+			remaining.append(item)
+
+	var index := 0
+	while not remaining.is_empty():
+		var best_i := 0
+		var best_dist := INF
+		for i in remaining.size():
+			var d := remaining[i].global_position.distance_squared_to(_visual.global_position)
+			if d < best_dist:
+				best_dist = d
+				best_i = i
+		var item := remaining[best_i]
+		remaining.remove_at(best_i)
+
+		if not is_instance_valid(item):
+			continue
+		await _scuttle_to(to_local(item.global_position), base_rot, base_scale)
+		if not is_inside_tree():
+			return
+		if is_instance_valid(item):
+			await _toss_trash(item, base_scale, base_rot, index)
+			if not is_inside_tree():
+				return
+		index += 1
+
+	# 3. Zur Seite laufen (Weg frei) + kleiner Hüpfer
+	await _scuttle_to(base_pos + move_aside_offset, base_rot, base_scale)
+	if not is_inside_tree():
+		return
+
+	var hop := create_tween()
+	hop.tween_property(_visual, "scale", base_scale * Vector2(1.25, 0.8), 0.08)
+	hop.tween_property(_visual, "scale", base_scale * Vector2(0.92, 1.15), 0.1)
+	hop.tween_property(_visual, "scale", base_scale, 0.12)
+	await hop.finished
+	if not is_inside_tree():
+		return
+
+	if is_instance_valid(sprite) and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"idle"):
+		sprite.play(&"idle")
+
+	# 4. Erst jetzt die Ziele (z. B. PipeZone) öffnen
+	for target in targets:
+		if is_instance_valid(target) and target.has_method(&"open"):
+			target.call(&"open")
+
+
+func _scuttle_to(target_local: Vector2, base_rot: float, base_scale: Vector2) -> void:
+	var dist := _visual.position.distance_to(target_local)
+	var duration := clampf(dist / maxf(scuttle_speed, 1.0), 0.12, 0.65)
+	var steps := maxi(2, int(round(duration / 0.08)))
+	var step_time := duration / float(steps)
+
+	var move := create_tween()
+	move.tween_property(_visual, "position", target_local, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	var wobble := create_tween()
+	for s in steps:
+		var tilt := 0.18 if s % 2 == 0 else -0.18
+		var stretch := Vector2(1.12, 0.88) if s % 2 == 0 else Vector2(0.92, 1.1)
+		wobble.tween_property(_visual, "rotation", base_rot + tilt, step_time)
+		wobble.parallel().tween_property(_visual, "scale", base_scale * stretch, step_time)
+	wobble.tween_property(_visual, "rotation", base_rot, 0.06)
+	wobble.parallel().tween_property(_visual, "scale", base_scale, 0.06)
+
+	await wobble.finished
+
+
+func _toss_trash(item: Node2D, base_scale: Vector2, base_rot: float, index: int) -> void:
+	var push_dir := throw_direction.normalized() if throw_direction.length_squared() > 0.001 else Vector2.UP
+	var spread := (float(index % 3) - 1.0) * 0.25
+	push_dir = push_dir.rotated(spread)
+
+	var grab := create_tween()
+	grab.tween_property(_visual, "scale", base_scale * Vector2(1.22, 0.8), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	grab.parallel().tween_property(_visual, "rotation", base_rot + signf(push_dir.x) * 0.2, 0.07)
+	grab.tween_property(_visual, "scale", base_scale, 0.09)
+	grab.parallel().tween_property(_visual, "rotation", base_rot, 0.09)
+
+	if puff_particles != null and is_instance_valid(puff_particles):
+		puff_particles.global_position = item.global_position
+		puff_particles.restart()
+		puff_particles.emitting = true
+
+	var fly_target := item.global_position + push_dir * throw_distance
+	var spin := 1.0 if index % 2 == 0 else -1.0
+	var toss := item.create_tween().set_parallel(true)
+	toss.tween_property(item, "global_position", fly_target, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	toss.tween_property(item, "rotation", item.rotation + TAU * 0.9 * spin, 0.45)
+	toss.tween_property(item, "scale", Vector2.ZERO, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	toss.tween_property(item, "modulate:a", 0.0, 0.42)
+	toss.chain().tween_callback(item.queue_free)
+
+	await grab.finished
 
 
 ## Only in the editor: outer contact radius (cyan) and inner hard-hold core (orange).

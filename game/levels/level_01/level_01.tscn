@@ -122,12 +122,14 @@ position = Vector2(-15, -47)
 
 [node name="CrabZone" parent="Obstacles" index="0" unique_id=680586892 node_paths=PackedStringArray("targets") instance=ExtResource("6_cfw67")]
 visibility_layer = 33
-position = Vector2(6092, 2743)
-targets = [NodePath("../../PipeZone")]
+position = Vector2(6100, 2744)
+targets = []
 contact_radius = 300.0
 hold_strength = 10.0
-rim_width = null
-edge_pull = null
+move_aside_offset = Vector2(90, 0)
+throw_direction = Vector2(1, -0.6)
+throw_distance = 140.0
+scuttle_speed = 420.0
 
 [node name="Fields" parent="." index="6" unique_id=556887336]
 z_index = 0
@@ -227,6 +229,9 @@ speed_scale = 0.1
 
 [node name="Crab" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="18" unique_id=1481163847]
 position = Vector2(1357.8, 507.80005)
+
+[node name="CrabAnimation" parent="BackgroundAssets" parent_id_path=PackedInt32Array(632566952) index="19" unique_id=523989939]
+position = Vector2(1344.6, 541.8)
 
 [node name="BigFishSkeleton" parent="ForegroundAssets" parent_id_path=PackedInt32Array(1303025821) index="0" unique_id=1074640787]
 position = Vector2(123.2, 374.59998)

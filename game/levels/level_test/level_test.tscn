@@ -45,6 +45,7 @@ capture_radius = 35.0
 position = Vector2(2804, 2723)
 targets = [NodePath("../../Goals/PipeZone")]
 contact_radius = 300.0
+missing_text = "I want {cost} fish. You only brought {have}."
 trash_items = [NodePath("../../ForegroundAssets/CarTire"), NodePath("../../ForegroundAssets/Bottle"), NodePath("../../ForegroundAssets/PlasticBag")]
 move_aside_offset = Vector2(-80, 0)
 throw_direction = Vector2(-1, -0.6)

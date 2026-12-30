@@ -126,10 +126,7 @@ position = Vector2(6100, 2744)
 targets = [NodePath("../../PipeZone")]
 contact_radius = 300.0
 hold_strength = 10.0
-move_aside_offset = Vector2(90, 0)
-throw_direction = Vector2(1, -0.6)
-throw_distance = 140.0
-scuttle_speed = 420.0
+missing_text = "I want {cost} fish. You only brought {have}."
 
 [node name="Fields" parent="." index="6" unique_id=556887336]
 z_index = 0

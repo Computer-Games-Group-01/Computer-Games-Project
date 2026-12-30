@@ -3,9 +3,10 @@ class_name CrabZone
 extends BoidZone
 ## A crab that clears the way for a price. When the swarm swims up to it, the crab offers a
 ## deal in a speech bubble: [member cost] fish for opening everything in [member targets]
-## (e.g. a blocked [PipeZone]). The player accepts with the key of [member interact_action].
-## While waiting for a decision, nearby fish are held firmly in place and can only be pulled
-## away by a gravity field.
+## (e.g. a blocked [PipeZone]). The player accepts with [member interact_action] or declines
+## with [member decline_action] / [member decline_key]. While waiting for a decision, nearby
+## fish are held firmly in place and can only be pulled away by a gravity field or released
+## by declining the deal.
 ##
 ## Scene layout: root with this script, a child Node2D "Visual" that holds the art (optional
 ## child AnimatedSprite2D named "CrabSprite" with "idle" / "deal" animations), and the speech
@@ -13,13 +14,14 @@ extends BoidZone
 ## so the boids swim in front of it.
 
 enum State {
-	WAITING,  ## nobody is in contact range, the crab waits
-	OFFER,    ## boids are in contact range, the crab offers the deal
-	DONE,     ## the deal was made, the targets are open
+	WAITING,   ## nobody is in contact range, the crab waits
+	OFFER,     ## boids are in contact range, the crab offers the deal
+	DECLINED,  ## the player declined; fish are released until they leave (or permanently)
+	DONE,      ## the deal was made, the targets are open
 }
 
-## Seconds between two looks for boids in contact range. The deal itself is checked live
-## when the key is pressed.
+## Seconds between two looks for boids in contact range. Accept and decline are both checked
+## live when the key is pressed.
 const POLL_INTERVAL: float = 0.1
 
 @export_group("Deal")
@@ -34,9 +36,23 @@ const POLL_INTERVAL: float = 0.1
 ## Input Map action that accepts the deal.
 @export var interact_action: StringName = InputActions.INTERACT
 
+@export_group("Decline")
+## Optional Input Map action to decline the deal (e.g. &"decline").
+## If empty or not in the Input Map, [member decline_key] is used instead.
+@export var decline_action: StringName = &""
+## Fallback key to decline the deal when [member decline_action] is not configured.
+@export var decline_key: Key = KEY_H
+## True = declining disables this crab's offer for the rest of the level.
+## False = the offer resets once all fish leave [member contact_radius].
+@export var decline_is_permanent: bool = false
+## Minimum time (seconds) before the crab can offer the deal again after all fish leave.
+@export_range(0.0, 10.0, 0.1, "suffix:s") var decline_cooldown: float = 1.0
+## How long [member declined_text] stays visible after declining. 0 = hide immediately.
+@export_range(0.0, 10.0, 0.1, "suffix:s") var declined_bubble_duration: float = 2.0
+
 @export_group("Contact")
 ## Boids closer to the crab than this count as in contact: they get the offer, can pay, and
-## are held firmly until the deal is made or a gravity field pulls them out.
+## are held firmly until the deal is made, declined, or a gravity field pulls them out.
 @export_range(0.0, 1000.0, 1.0, "or_greater", "suffix:px") var contact_radius: float = 220.0:
 	set(value):
 		contact_radius = value
@@ -53,27 +69,29 @@ const POLL_INTERVAL: float = 0.1
 @export_range(0.0, 5000.0, 10.0, "or_greater", "suffix:px/s²") var edge_pull: float = 1500.0
 
 @export_group("Speech bubble")
-## Text of the offer. {cost} = price, {key} = key of [member interact_action].
-@export_multiline var offer_text: String = "Give me {cost} fish and I clear the way! [{key}]"
-## Text while fewer than [member cost] boids are in contact. {cost} = price, {have} = boids
-## in contact.
-@export_multiline var missing_text: String = "I want {cost} fish. You only brought {have}."
+## Text of the offer. {cost} = price, {key} = accept key, {decline_key} = decline key.
+@export_multiline var offer_text: String = "Give me {cost} fish and I clear the way! [{key}] Yes / [{decline_key}] No"
+## Text while fewer than [member cost] boids are in contact.
+## {cost} = price, {have} = boids in contact, {decline_key} = decline key.
+@export_multiline var missing_text: String = "I want {cost} fish. You only brought {have}. [{decline_key}] Leave"
+## Short reaction text shown after declining the deal.
+@export_multiline var declined_text: String = "Okay, your loss! Swim along."
 ## Bottom centre of the bubble, relative to the crab.
 @export var bubble_offset: Vector2 = Vector2(0.0, -120.0)
 
 @export_group("Trash & Animation")
-## Müll-Nodes im Level (z. B. Flaschen, Reifen, Tüten), die die Krabbe beim Deal wegräumt.
+## Trash nodes in the level (e.g. bottles, tires, bags) that the crab clears during the deal.
 @export var trash_items: Array[Node2D] = []
-## Wohin die Krabbe nach dem Wegräumen läuft (relativ zur Startposition von "Visual"),
-## damit der Weg frei aussieht. Vector2.ZERO = zurück zum Startplatz.
+## Where the crab scuttles after clearing (relative to "Visual"'s starting position).
+## Vector2.ZERO = return to starting spot.
 @export var move_aside_offset: Vector2 = Vector2(90.0, 0.0)
-## Richtung, in die der Müll weggeschleudert wird (wird automatisch normalisiert).
+## Direction in which trash is tossed (normalized automatically).
 @export var throw_direction: Vector2 = Vector2(1.0, -0.6)
-## Wie weit der Müll wegfliegt (px).
+## How far each trash item flies (px).
 @export_range(20.0, 500.0, 5.0, "suffix:px") var throw_distance: float = 140.0
-## Laufgeschwindigkeit der Krabbe zwischen den Müllteilen (px/s).
+## Scuttle speed between trash items (px/s).
 @export_range(100.0, 1200.0, 10.0, "suffix:px/s") var scuttle_speed: float = 420.0
-## Optional: kleiner Partikel-Puff (z. B. Blasen/Staub) pro weggeräumtem Müllstück.
+## Optional: small particle burst played as each trash item is tossed.
 @export var puff_particles: CPUParticles2D
 
 ## Where the crab is in its deal. Read only: changed by the crab itself.
@@ -81,6 +99,11 @@ var state: State = State.WAITING
 
 var _nearby: int = 0
 var _poll_left: float = 0.0
+var _decline_timer: float = 0.0
+var _declined_bubble_left: float = 0.0
+var _decline_tween: Tween
+var _base_visual_rot: float = 0.0
+var _base_visual_scale: Vector2 = Vector2.ONE
 var _gravity_zones: Array[BoidZone] = []
 
 @onready var _visual: Node2D = %Visual
@@ -91,6 +114,9 @@ var _gravity_zones: Array[BoidZone] = []
 func _ready() -> void:
 	super()
 	solid = true
+	if is_instance_valid(_visual):
+		_base_visual_rot = _visual.rotation
+		_base_visual_scale = _visual.scale
 
 
 func _physics_process(_delta: float) -> void:
@@ -102,28 +128,80 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or boids == null or state == State.DONE:
 		return
+
+	if _decline_timer > 0.0:
+		_decline_timer = maxf(0.0, _decline_timer - delta)
+	if state == State.DECLINED and _declined_bubble_left > 0.0:
+		_declined_bubble_left = maxf(0.0, _declined_bubble_left - delta)
+		if _declined_bubble_left <= 0.0:
+			_update_bubble()
+
 	_poll_left -= delta
 	if _poll_left > 0.0:
 		return
 	_poll_left = POLL_INTERVAL
 	_nearby = boids.query_circle(global_position, contact_radius).size()
+
+	if state == State.DECLINED:
+		if not decline_is_permanent and _decline_timer <= 0.0 and _nearby == 0:
+			state = State.WAITING
+			solid = true
+			_update_bubble()
+			print("CRAB RESET -> state=WAITING")
+		return
+
 	state = State.OFFER if _nearby > 0 else State.WAITING
 	_update_bubble()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if boids != null and state != State.DONE and event.is_action_pressed(interact_action):
+## Uses _input() instead of _unhandled_input() so UI controls cannot swallow the decline key.
+func _input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
+	var ke := event as InputEventKey
+	if ke != null and ke.pressed and not ke.echo:
+		print(
+			"CRAB KEY=", OS.get_keycode_string(ke.keycode),
+			" phys=", OS.get_keycode_string(ke.physical_keycode),
+			" | state=", state,
+			" boids=", boids != null,
+			" decline_action='", decline_action, "'",
+			" decline_key=", OS.get_keycode_string(decline_key),
+			" match=", _is_decline_pressed(event)
+		)
+	if boids == null or state == State.DONE or state == State.DECLINED:
+		return
+	if event.is_action_pressed(interact_action):
 		_try_deal()
+	elif _is_decline_pressed(event):
+		_try_decline()
+
+
+func _is_holding() -> bool:
+	return hold_strength > 0.0 and state != State.DONE and state != State.DECLINED
+
+
+func _is_decline_pressed(event: InputEvent) -> bool:
+	if decline_action != &"" and InputMap.has_action(decline_action):
+		return event.is_action_pressed(decline_action)
+	var key_event := event as InputEventKey
+	if key_event != null and key_event.pressed and not key_event.echo:
+		return (
+			key_event.keycode == decline_key
+			or key_event.physical_keycode == decline_key
+			or key_event.key_label == decline_key
+		)
+	return false
 
 
 ## Zero while nothing is held: BoidWorld skips zones without reach.
 func get_reach() -> float:
-	return contact_radius if hold_strength > 0.0 and state != State.DONE else 0.0
+	return contact_radius if _is_holding() else 0.0
 
 
 ## Damping inside the core plus inward rim pull (px/s²), skipped inside gravity fields.
 func get_force_on(boid: Boid) -> Vector2:
-	if state == State.DONE or hold_strength <= 0.0 or _is_in_gravity_field(boid.position):
+	if not _is_holding() or _is_in_gravity_field(boid.position):
 		return Vector2.ZERO
 	var to_crab := global_position - boid.position
 	var dist_sq := to_crab.length_squared()
@@ -139,7 +217,7 @@ func get_force_on(boid: Boid) -> Vector2:
 ## Hard hold: zeroes velocity in the core and strips outward velocity in the rim, unless a
 ## gravity field reaches the boid.
 func constrain(boid: Boid) -> void:
-	if state == State.DONE or hold_strength <= 0.0 or _is_in_gravity_field(boid.position):
+	if not _is_holding() or _is_in_gravity_field(boid.position):
 		return
 	var offset := boid.position - global_position
 	var dist_sq := offset.length_squared()
@@ -192,8 +270,24 @@ func _try_deal() -> void:
 		return
 	boids.kill(_nearest(near, cost))
 	state = State.DONE
+	solid = false
 	_update_bubble()
 	_play_clearing_sequence()
+
+
+## Checks live whether any boids are in contact (or an offer is active); if so, declines the
+## offer, keeps all fish alive, leaves targets closed, and releases the hold.
+func _try_decline() -> void:
+	var near := boids.query_circle(global_position, contact_radius)
+	print("CRAB TRY_DECLINE near=", near.size(), " state=", state, " declined_text='", declined_text, "'")
+	if near.is_empty() and state != State.OFFER:
+		return
+	state = State.DECLINED
+	solid = false
+	_decline_timer = decline_cooldown
+	_declined_bubble_left = declined_bubble_duration
+	_update_bubble()
+	_play_decline_animation()
 
 
 ## The [param count] boids of [param indices] that are nearest to the crab.
@@ -208,13 +302,41 @@ func _is_closer(a: int, b: int) -> bool:
 	return boids.position_of(a).distance_squared_to(global_position) < boids.position_of(b).distance_squared_to(global_position)
 
 
+func _accept_key_label() -> String:
+	var key := InputActions.key_label(interact_action)
+	return key if key != "" else "?"
+
+
+func _decline_key_label() -> String:
+	if decline_action != &"" and InputMap.has_action(decline_action):
+		var key := InputActions.key_label(decline_action)
+		return key if key != "" else "?"
+	var key_str := OS.get_keycode_string(decline_key)
+	return key_str if key_str != "" else "?"
+
+
 func _update_bubble() -> void:
+	if state == State.DECLINED and _declined_bubble_left > 0.0 and declined_text != "":
+		_bubble.visible = true
+		_set_bubble_text(declined_text.format({
+			"cost": cost,
+			"key": _accept_key_label(),
+			"decline_key": _decline_key_label(),
+		}))
+		return
 	_bubble.visible = state == State.OFFER
 	if state != State.OFFER:
 		return
-	var key := InputActions.key_label(interact_action)
 	var template := offer_text if _nearby >= cost else missing_text
-	var text := template.format({"cost": cost, "have": _nearby, "key": key if key != "" else "?"})
+	_set_bubble_text(template.format({
+		"cost": cost,
+		"have": _nearby,
+		"key": _accept_key_label(),
+		"decline_key": _decline_key_label(),
+	}))
+
+
+func _set_bubble_text(text: String) -> void:
 	if _label.text == text:
 		return
 	_label.text = text
@@ -227,16 +349,33 @@ func _place_bubble() -> void:
 	_bubble.position = bubble_offset - Vector2(_bubble.size.x * 0.5, _bubble.size.y)
 
 
+func _play_decline_animation() -> void:
+	if not is_instance_valid(_visual):
+		return
+	if _decline_tween != null and _decline_tween.is_valid():
+		_decline_tween.kill()
+	_decline_tween = create_tween()
+	_decline_tween.tween_property(_visual, "rotation", _base_visual_rot - 0.14, 0.07)
+	_decline_tween.tween_property(_visual, "rotation", _base_visual_rot + 0.14, 0.1)
+	_decline_tween.tween_property(_visual, "rotation", _base_visual_rot - 0.08, 0.08)
+	_decline_tween.tween_property(_visual, "rotation", _base_visual_rot, 0.08)
+
+
 func _play_clearing_sequence() -> void:
+	if _decline_tween != null and _decline_tween.is_valid():
+		_decline_tween.kill()
+		_visual.rotation = _base_visual_rot
+		_visual.scale = _base_visual_scale
+
 	var base_pos := _visual.position
-	var base_rot := _visual.rotation
-	var base_scale := _visual.scale
+	var base_rot := _base_visual_rot
+	var base_scale := _base_visual_scale
 
 	var sprite := _visual.get_node_or_null("CrabSprite") as AnimatedSprite2D
 	if sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"deal"):
 		sprite.play(&"deal")
 
-	# 1. Kurzes Ausholen (Anticipation)
+	# 1. Brief anticipation squash
 	var prep := create_tween().set_parallel(true)
 	prep.tween_property(_visual, "scale", base_scale * Vector2(1.18, 0.82), 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	prep.tween_property(_visual, "rotation", base_rot - 0.1, 0.1)
@@ -244,7 +383,7 @@ func _play_clearing_sequence() -> void:
 	if not is_inside_tree():
 		return
 
-	# 2. Müllstücke nacheinander (immer das nächste zuerst) anlaufen und wegräumen
+	# 2. Scuttle to each trash item (nearest first) and toss it away
 	var remaining: Array[Node2D] = []
 	for item in trash_items:
 		if is_instance_valid(item):
@@ -273,7 +412,7 @@ func _play_clearing_sequence() -> void:
 				return
 		index += 1
 
-	# 3. Zur Seite laufen (Weg frei) + kleiner Hüpfer
+	# 3. Move aside to clear the path + small hop
 	await _scuttle_to(base_pos + move_aside_offset, base_rot, base_scale)
 	if not is_inside_tree():
 		return
@@ -289,7 +428,7 @@ func _play_clearing_sequence() -> void:
 	if is_instance_valid(sprite) and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"idle"):
 		sprite.play(&"idle")
 
-	# 4. Erst jetzt die Ziele (z. B. PipeZone) öffnen
+	# 4. Open targets (e.g. PipeZone) after clearing finishes
 	for target in targets:
 		if is_instance_valid(target) and target.has_method(&"open"):
 			target.call(&"open")
